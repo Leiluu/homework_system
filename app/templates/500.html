@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}服务器错误{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+    <div style="font-size:6rem;font-weight:800;color:#d1d5db;line-height:1">500</div>
+    <h4 class="fw-bold mt-3 mb-2">服务器错误</h4>
+    <p class="text-muted mb-4">服务器遇到问题，请稍后再试</p>
+    <div class="d-flex justify-content-center gap-2">
+        <button onclick="location.reload()" class="btn btn-outline-secondary btn-sm px-4 rounded-pill"><i class="fa-solid fa-rotate-right me-1"></i>刷新页面</button>
+        {% if session.user_id %}
+            {% if session.role == 'student' %}
+            <a href="{{ url_for('student.dashboard') }}" class="btn btn-primary btn-sm px-4 rounded-pill"><i class="fa-solid fa-house me-1"></i>返回首页</a>
+            {% elif session.role == 'teacher' %}
+            <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-primary btn-sm px-4 rounded-pill"><i class="fa-solid fa-house me-1"></i>返回工作台</a>
+            {% else %}
+            <a href="{{ url_for('admin.overview') }}" class="btn btn-primary btn-sm px-4 rounded-pill"><i class="fa-solid fa-house me-1"></i>返回管理</a>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

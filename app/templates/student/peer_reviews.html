@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}同伴互评{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('student.dashboard') }}">我的作业</a></li>
+        <li class="breadcrumb-item active">同伴互评</li>
+    </ol>
+</nav>
+
+<h4 class="fw-bold mb-3"><i class="fa-solid fa-users-between-lines me-2"></i>同伴互评</h4>
+
+{% set pending_count = reviews | selectattr('status', 'equalto', 'assigned') | list | length %}
+{% if pending_count > 0 %}
+<div class="alert alert-info"><i class="fa-solid fa-circle-info me-1"></i>你有 <strong>{{ pending_count }}</strong> 份互评待完成</div>
+{% endif %}
+
+{% if reviews|length == 0 %}
+<div class="empty-state animate-in">
+    <i class="fa-regular fa-clipboard"></i>
+    <h5>暂无互评任务</h5>
+    <p>当教师设置同伴互评后，任务会显示在这里</p>
+</div>
+{% else %}
+<div class="card shadow-sm animate-in">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>作业</th>
+                    <th>被评同学</th>
+                    <th>截止时间</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in reviews %}
+                <tr>
+                    <td>{{ r.submission.assignment.title }}</td>
+                    <td>{{ r.submission.student.real_name if not r.pra.anonymous or r.status == 'submitted' else '匿名' }}</td>
+                    <td class="small">{{ r.pra.due_date.strftime('%m-%d %H:%M') }}</td>
+                    <td>
+                        <span class="badge {{ 'bg-success' if r.status == 'submitted' else 'bg-warning text-dark' }}">{{ '已提交' if r.status == 'submitted' else '待评阅' }}</span>
+                    </td>
+                    <td>
+                        {% if r.status == 'assigned' and r.pra.status == 'active' %}
+                        <a href="{{ url_for('student.do_peer_review', review_id=r.id) }}" class="btn btn-sm btn-outline-primary">去评阅</a>
+                        {% elif r.status == 'submitted' %}
+                        <a href="{{ url_for('student.do_peer_review', review_id=r.id) }}" class="btn btn-sm btn-outline-secondary">查看</a>
+                        {% else %}
+                        <small class="text-muted">已关闭</small>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

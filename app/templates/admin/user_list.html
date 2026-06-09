@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}用户管理{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('admin.overview') }}">管理</a></li>
+        <li class="breadcrumb-item active">用户管理</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0"><i class="fa-solid fa-users me-2"></i>用户管理</h4>
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#importModal"><i class="fa-solid fa-file-excel me-1"></i>批量导入</button>
+        <a href="{{ url_for('admin.add_user') }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus me-1"></i>添加用户</a>
+    </div>
+</div>
+
+<!-- 导入弹窗 -->
+<div class="modal fade" id="importModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa-solid fa-file-excel me-1"></i>批量导入用户</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.import_users') }}" enctype="multipart/form-data">
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label fw-semibold small">上传 Excel 文件 (.xlsx)</label>
+                    <input type="file" class="form-control" name="file" accept=".xlsx" required>
+                </div>
+                <div class="bg-light rounded-2 p-2 small">
+                    <p class="fw-semibold mb-1">Excel 列格式：</p>
+                    <code>账号 | 姓名 | 角色 | 班级编号 | 邮箱</code>
+                    <p class="text-muted mb-0 mt-1">默认密码 123456，第一行为列头（跳过）</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="submit" class="btn btn-success btn-sm"><i class="fa-solid fa-upload me-1"></i>导入</button>
+            </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 筛选栏 -->
+<div class="card shadow-sm mb-3">
+    <div class="card-body py-2">
+        <form method="GET" class="row g-2 align-items-center">
+            <div class="col-auto">
+                <select class="form-select form-select-sm" name="role" onchange="this.form.submit()" style="min-width:110px">
+                    <option value="">全部角色</option>
+                    <option value="student" {{ 'selected' if role_filter == 'student' }}>学生</option>
+                    <option value="teacher" {{ 'selected' if role_filter == 'teacher' }}>教师</option>
+                    <option value="admin" {{ 'selected' if role_filter == 'admin' }}>管理员</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <input type="text" class="form-control form-control-sm" name="search"
+                    placeholder="搜索账号/姓名/邮箱" value="{{ search }}" style="min-width:200px">
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-magnifying-glass me-1"></i>搜索</button>
+            </div>
+            {% if role_filter or search %}
+            <div class="col-auto">
+                <a href="{{ url_for('admin.user_list') }}" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-xmark me-1"></i>清除</a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- 用户表格 -->
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle table-sortable">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:50px" class="sortable">ID</th>
+                    <th class="sortable">账号</th>
+                    <th class="sortable">姓名</th>
+                    <th style="width:80px" class="sortable">角色</th>
+                    <th>班级</th>
+                    <th>邮箱</th>
+                    <th style="width:70px">状态</th>
+                    <th style="width:120px" class="sortable">最后登录</th>
+                    <th style="width:130px">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td class="text-muted small">{{ u.id }}</td>
+                    <td><code>{{ u.username }}</code></td>
+                    <td><strong>{{ u.real_name }}</strong></td>
+                    <td>
+                        {% if u.role == 'admin' %}
+                        <span class="badge bg-danger">管理员</span>
+                        {% elif u.role == 'teacher' %}
+                        <span class="badge bg-primary">教师</span>
+                        {% else %}
+                        <span class="badge bg-info text-dark">学生</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small">{{ classes.get(u.class_id, '-') }}</td>
+                    <td class="small">{{ u.email or '-' }}</td>
+                    <td>
+                        {% if u.status == 1 %}
+                        <span class="badge bg-success">正常</span>
+                        {% else %}
+                        <span class="badge bg-secondary">禁用</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">{{ u.last_login_at.strftime('%m-%d %H:%M') if u.last_login_at else '-' }}</td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a href="{{ url_for('admin.edit_user', user_id=u.id) }}"
+                                class="btn btn-sm btn-outline-secondary" title="编辑"><i class="fa-solid fa-pen"></i></a>
+                            <form method="POST" action="{{ url_for('admin.toggle_user', user_id=u.id) }}"
+                                onsubmit="event.preventDefault();showConfirm('{{ '禁用' if u.status == 1 else '启用' }}用户','确认{{ '禁用' if u.status == 1 else '启用' }}该用户？',()=>this.submit())">
+                                <button type="submit" class="btn btn-sm btn-outline-{{ 'warning' if u.status == 1 else 'success' }}" title="{{ '禁用' if u.status == 1 else '启用' }}">
+                                    <i class="fa-solid {{ 'fa-ban' if u.status == 1 else 'fa-check' }}"></i>
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ url_for('admin.reset_password', user_id=u.id) }}"
+                                onsubmit="event.preventDefault();showConfirm('重置密码','确认将密码重置为 123456？',()=>this.submit())">
+                                <button type="submit" class="btn btn-sm btn-outline-info" title="重置密码"><i class="fa-solid fa-key"></i></button>
+                            </form>
+                            {% if u.id != session.user_id and u.username != 'admin' %}
+                            <form method="POST" action="{{ url_for('admin.delete_user', user_id=u.id) }}"
+                                onsubmit="event.preventDefault();showConfirm('删除用户','确认删除用户 {{ u.real_name }}？此操作不可恢复',()=>this.submit())">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="删除"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if users|length == 0 %}
+                <tr><td colspan="9"><div class="empty-state"><i class="fa-solid fa-users"></i><h5>暂无用户</h5><p>点击上方按钮添加</p></div></td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% if total_pages > 1 %}
+<div class="d-flex justify-content-between align-items-center mt-3">
+    <small class="text-muted">共 {{ total }} 位用户，第 {{ page }}/{{ total_pages }} 页</small>
+    <nav>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {{ 'disabled' if page <= 1 }}"><a class="page-link" href="?page={{ page-1 }}&role={{ role_filter }}&search={{ search }}">&laquo;</a></li>
+            {% for p in range(1, total_pages+1) %}
+            {% if p == page %}
+            <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+            {% elif p <= 2 or p > total_pages-2 or (p >= page-1 and p <= page+1) %}
+            <li class="page-item"><a class="page-link" href="?page={{ p }}&role={{ role_filter }}&search={{ search }}">{{ p }}</a></li>
+            {% elif p == 3 or p == total_pages-2 %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+            {% endfor %}
+            <li class="page-item {{ 'disabled' if page >= total_pages }}"><a class="page-link" href="?page={{ page+1 }}&role={{ role_filter }}&search={{ search }}">&raquo;</a></li>
+        </ul>
+    </nav>
+</div>
+{% endif %}
+{% endblock %}

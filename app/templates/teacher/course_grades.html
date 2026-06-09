@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}课程总评 - {{ course.course_name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.dashboard') }}">工作台</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.stats') }}">成绩统计</a></li>
+        <li class="breadcrumb-item active">{{ course.course_name }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h5 class="fw-bold mb-0"><i class="fa-solid fa-calculator me-2"></i>{{ course.course_name }} — 总评成绩</h5>
+        <small class="text-muted">
+            {{ assignments|length }} 项作业，总权重 {{ '%0.0f'|format(total_weight) }}%
+            {% if total_weight != 100 %}<span class="text-warning">（权重合计不为100%）</span>{% endif %}
+        </small>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover mb-0 table-sortable" style="min-width:{{ (assignments|length + 3) * 120 }}px">
+            <thead>
+                <tr>
+                    <th class="sortable">学号</th>
+                    <th class="sortable">姓名</th>
+                    {% for a in assignments %}
+                    <th class="sortable text-center" title="{{ a.title }}&#10;权重: {{ '%0.0f'|format(a.weight or 0) }}%&#10;满分: {{ a.total_score }}">
+                        {{ a.title|truncate(8) }}
+                        <div class="small text-muted">{{ '%0.0f'|format(a.weight or 0) }}%</div>
+                    </th>
+                    {% endfor %}
+                    <th class="sortable text-center bg-light">加权总分</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in grade_matrix %}
+                <tr>
+                    <td><code>{{ row.student.username }}</code></td>
+                    <td><strong>{{ row.student.real_name }}</strong></td>
+                    {% for cell in row.scores %}
+                    <td class="text-center">
+                        {% if cell.score is not none %}
+                        <span class="fw-semibold text-{{ 'success' if cell.score >= (cell.assignment.total_score|float * 0.6) else 'danger' }}">{{ '%0.1f'|format(cell.score) }}</span>
+                        <small class="text-muted">/{{ '%0.0f'|format(cell.assignment.total_score|float) }}</small>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                    <td class="text-center bg-light">
+                        {% if row.weighted_total > 0 %}
+                        <strong class="text-primary">{{ row.weighted_total }}</strong>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

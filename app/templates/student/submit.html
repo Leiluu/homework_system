@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+
+{% block title %}{{ assignment.title }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('student.dashboard') }}">我的作业</a></li>
+        <li class="breadcrumb-item active">{{ assignment.title }}</li>
+    </ol>
+</nav>
+
+<!-- 作业信息头部 -->
+<div class="card shadow-sm mb-3">
+    <div class="card-body py-2">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-primary bg-opacity-10 text-primary px-2 py-1">{{ assignment.course.course_name }}</span>
+                <strong class="fs-5">{{ assignment.title }}</strong>
+            </div>
+            <div class="d-flex align-items-center gap-3 ms-auto text-muted small">
+                <span><i class="fa-solid fa-star me-1 text-warning"></i>满分 {{ assignment.total_score }} 分</span>
+                <span><i class="fa-solid fa-clock me-1"></i>截止 <span class="countdown-timer fw-semibold" data-deadline="{{ assignment.deadline.isoformat() }}"></span></span>
+                <span><i class="fa-solid fa-circle-info me-1"></i>{{ {'allow':'允许迟交','penalty':'迟交扣' + (assignment.late_penalty|string if assignment.late_penalty is not none else '0') + '%','deny':'禁止迟交'}.get(assignment.late_policy, assignment.late_policy) }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- 提交表单区 -->
+    <div class="col-lg-8">
+        {% if not existing_grading or existing_grading.status != 'published' or existing_sub.status == 'returned' %}
+        <!-- 作业要求 -->
+        {% if assignment.requirement %}
+        <div class="card shadow-sm mb-3">
+            <div class="card-header py-2"><h6 class="mb-0 small fw-semibold"><i class="fa-solid fa-file-lines me-1"></i>作业要求</h6></div>
+            <div class="card-body py-2">
+                <div class="assignment-content" style="white-space: pre-wrap;">{{ assignment.requirement }}</div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 提交表单 -->
+        <div class="card shadow-sm">
+            <div class="card-header py-2"><h6 class="mb-0 small fw-semibold"><i class="fa-solid fa-pen-to-square me-1"></i>{{ '重新提交' if existing_sub and existing_sub.status == 'returned' else ('修改提交' if existing_sub else '提交作业') }}</h6></div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">文本内容（支持 Markdown）</label>
+                        <textarea id="markdownEditor" name="text_content">{{ existing_sub.text_content if existing_sub else '' }}</textarea>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label small fw-semibold"><i class="fa-solid fa-paperclip me-1"></i>附件（可选）</label>
+                            <div class="drop-zone" id="dropZone">
+                                <i class="fa-solid fa-cloud-arrow-up text-muted mb-1 d-block"></i>
+                                <span class="small text-muted" id="fileInfo">拖拽文件或点击选择 · PDF/Word/ZIP/TXT，最大 50MB</span>
+                                <input class="d-none" type="file" name="file" id="fileInput">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">备注</label>
+                            <input class="form-control form-control-sm" name="submit_note" id="submitNote" placeholder="给老师的备注" value="{{ existing_sub.submit_note if existing_sub else '' }}">
+                            <button type="submit" class="btn btn-primary w-100 mt-2" id="submitBtn"><i class="fa-solid fa-paper-plane me-1"></i>{{ '重新提交' if existing_sub and existing_sub.status == 'returned' else ('更新提交' if existing_sub else '提交作业') }}</button>
+                            <div class="text-muted text-center mt-1 auto-save-status" id="autoSaveStatus"></div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 已有提交记录 -->
+        {% if existing_sub %}
+        <div class="card shadow-sm mt-3">
+            <div class="card-header d-flex justify-content-between py-2">
+                <h6 class="mb-0 small fw-semibold"><i class="fa-solid fa-clock-rotate-left me-1"></i>我的提交记录</h6>
+                <span class="badge {% if existing_grading and existing_grading.status == 'published' and existing_sub.status != 'returned' %}bg-success{% elif existing_sub.status == 'returned' %}bg-danger{% elif existing_sub.is_late %}text-white{% endif %}" style="{% if existing_sub.is_late and not (existing_grading and existing_grading.status == 'published') %}background:#ff6b35{% endif %}">
+                    {{ '已批改' if existing_grading and existing_grading.status == 'published' and existing_sub.status != 'returned' else ('已退回' if existing_sub.status == 'returned' else ('迟交' if existing_sub.is_late else '已提交')) }}
+                </span>
+            </div>
+            <div class="card-body py-2">
+                <div class="d-flex flex-wrap gap-3 small text-muted mb-2">
+                    <span><i class="fa-solid fa-calendar me-1"></i>{{ existing_sub.submit_time.strftime('%m-%d %H:%M') }}</span>
+                    <span>版本 v{{ existing_sub.version_no }}</span>
+                    {% if existing_sub.file_name %}<span><i class="fa-solid fa-file me-1"></i>{{ existing_sub.file_name }}</span>{% endif %}
+                </div>
+                {% if existing_sub.text_content %}
+                <div class="content-display content-display-sm" style="max-height:250px">{{ existing_sub.text_content }}</div>
+                {% endif %}
+
+                {% if existing_grading and existing_grading.status == 'published' %}
+                <div class="grade-result mt-3">
+                    <div class="d-flex align-items-center gap-4 mb-2">
+                        <div>
+                            <small class="text-muted d-block">得分</small>
+                            <span class="grade-score">{{ existing_grading.total_score }}</span>
+                            <span class="text-muted">/ {{ assignment.total_score }}</span>
+                        </div>
+                        <div class="flex-grow-1">
+                            <small class="text-muted d-block">评语</small>
+                            <span>{{ existing_grading.comment or '无评语' }}</span>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#appealModal">
+                        <i class="fa-solid fa-gavel me-1"></i>对成绩有异议？申请申诉
+                    </button>
+                </div>
+                <!-- 申诉弹窗 -->
+                <div class="modal fade" id="appealModal" tabindex="-1">
+                    <div class="modal-dialog"><div class="modal-content">
+                        <div class="modal-header"><h6 class="modal-title">成绩申诉</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                        <form method="POST" action="{{ url_for('student.submit_appeal', submission_id=existing_sub.id) }}">
+                        <div class="modal-body">
+                            <p class="small text-muted">当前得分：<strong>{{ existing_grading.total_score }}</strong> / {{ assignment.total_score }}</p>
+                            <textarea class="form-control" name="reason" rows="4" placeholder="请详细说明申诉理由..." required></textarea>
+                        </div>
+                        <div class="modal-footer"><button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button><button type="submit" class="btn btn-sm btn-warning">提交申诉</button></div>
+                        </form>
+                    </div></div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 右侧面板 -->
+    <div class="col-lg-4">
+        <!-- 已批改锁定状态 -->
+        {% if existing_grading and existing_grading.status == 'published' and existing_sub.status != 'returned' %}
+        <div class="card shadow-sm border-success">
+            <div class="card-header bg-success text-white py-2"><h6 class="mb-0"><i class="fa-solid fa-check-circle me-1"></i>已完成批改</h6></div>
+            <div class="card-body text-center py-4">
+                <i class="fa-solid fa-circle-check fs-1 text-success mb-2 d-block"></i>
+                <p class="fw-semibold mb-0">该作业已完成批改</p>
+                <small class="text-muted">提交内容已锁定，如需修改请联系教师</small>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 作业说明卡片 -->
+        {% if not (existing_grading and existing_grading.status == 'published' and existing_sub.status != 'returned') %}
+        <div class="card shadow-sm mb-3">
+            <div class="card-header py-2"><h6 class="mb-0 small fw-semibold"><i class="fa-solid fa-circle-info me-1"></i>提交须知</h6></div>
+            <div class="card-body py-2 small text-muted">
+                <ul class="mb-0 ps-3">
+                    <li>支持 Markdown 格式排版</li>
+                    <li>可上传 PDF、Word、ZIP 等附件</li>
+                    {% if assignment.late_policy == 'deny' %}<li class="text-danger">本次作业不允许迟交</li>
+                    {% elif assignment.late_policy == 'penalty' %}<li class="text-warning">迟交将扣除 {{ assignment.late_penalty }}% 分数</li>
+                    {% else %}<li>截止后可继续提交（标记为迟交）</li>{% endif %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 作业详情 -->
+        <div class="card shadow-sm">
+            <div class="card-header py-2"><h6 class="mb-0 small fw-semibold"><i class="fa-solid fa-list-ul me-1"></i>作业详情</h6></div>
+            <div class="card-body py-2">
+                <table class="table table-sm mb-0 small">
+                    <tr><td class="text-muted" style="width:70px">总分</td><td><strong>{{ assignment.total_score }}</strong> 分</td></tr>
+                    <tr><td class="text-muted">开始</td><td>{{ assignment.start_time.strftime('%m-%d %H:%M') if assignment.start_time else '未设置' }}</td></tr>
+                    <tr><td class="text-muted">截止</td><td><span class="countdown-timer fw-semibold" data-deadline="{{ assignment.deadline.isoformat() }}"></span></td></tr>
+                    <tr><td class="text-muted">迟交</td><td>{{ {'allow':'允许','penalty':'扣' + (assignment.late_penalty|string if assignment.late_penalty is not none else '0') + '%','deny':'禁止'}.get(assignment.late_policy, assignment.late_policy) }}</td></tr>
+                    <tr><td class="text-muted">权重</td><td>{{ (assignment.weight or 0)|int }}%</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde@2.18.0/dist/easymde.min.css">
+<style>
+    .editor-toolbar { border-radius: 8px 8px 0 0; border-color: #d1d5db; }
+    .CodeMirror { border-radius: 0 0 8px 8px; border-color: #d1d5db; min-height: 260px; font-size: .9rem; }
+    .editor-statusbar { font-size: 0.7rem; }
+    .editor-preview { border-radius: 0 0 8px 8px; }
+    .assignment-content { font-size: .9rem; line-height: 1.7; }
+    .assignment-content h1, .assignment-content h2, .assignment-content h3 { font-size: 1.1rem; }
+    .auto-save-status { font-size: .7rem; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/easymde@2.18.0/dist/easymde.min.js"></script>
+<script>
+(function() {
+    var dropZone = document.getElementById('dropZone');
+    var fileInput = document.getElementById('fileInput');
+    var fileInfo = document.getElementById('fileInfo');
+    var submitNote = document.getElementById('submitNote');
+    var autoSaveStatus = document.getElementById('autoSaveStatus');
+    var submitBtn = document.getElementById('submitBtn');
+    var textArea = document.getElementById('markdownEditor');
+
+    if (dropZone && fileInput) {
+        dropZone.addEventListener('click', function() { fileInput.click(); });
+        dropZone.addEventListener('dragover', function(e) { e.preventDefault(); dropZone.classList.add('drag-over'); });
+        dropZone.addEventListener('dragleave', function() { dropZone.classList.remove('drag-over'); });
+        dropZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            var files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                fileInfo.innerHTML = '<span class="text-success"><i class="fa-solid fa-check me-1"></i>' + files[0].name + ' (' + (files[0].size/1024).toFixed(0) + 'KB)</span>';
+            }
+        });
+        fileInput.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                fileInfo.innerHTML = '<span class="text-success"><i class="fa-solid fa-check me-1"></i>' + this.files[0].name + ' (' + (this.files[0].size/1024).toFixed(0) + 'KB)</span>';
+            }
+        });
+    }
+
+    var easyMDE = null;
+    var isLocked = !!document.querySelector('.card.border-success');
+    if (textArea && !isLocked) {
+        easyMDE = new EasyMDE({
+            element: textArea,
+            spellChecker: false,
+            placeholder: '请输入作业内容... 支持 Markdown 格式排版',
+            status: ['lines', 'words', 'cursor'],
+            toolbar: ['bold', 'italic', 'heading', '|', 'quote', 'unordered-list', 'ordered-list', '|', 'link', 'image', 'code', 'table', '|', 'preview', 'side-by-side', 'fullscreen', '|', 'guide'],
+            renderingConfig: { codeSyntaxHighlighting: true },
+            uploadImage: true,
+            imageUploadFunction: function(file, onSuccess, onError) {
+                var reader = new FileReader();
+                reader.onload = function(e) { onSuccess(e.target.result); };
+                reader.onerror = function() { onError('图片读取失败'); };
+                reader.readAsDataURL(file);
+            },
+            maxHeight: '450px'
+        });
+
+        var storageKey = 'submit_draft_' + window.location.pathname;
+        var saved = localStorage.getItem(storageKey);
+        if (saved && !easyMDE.value()) {
+            try {
+                var data = JSON.parse(saved);
+                easyMDE.value(data.text || '');
+                if (submitNote) submitNote.value = data.note || '';
+                if (autoSaveStatus) autoSaveStatus.textContent = '已恢复上次草稿';
+            } catch(e) {}
+        }
+
+        var saveTimer;
+        function autoSaveLocal() {
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(function() {
+                if (!easyMDE) return;
+                var draft = JSON.stringify({
+                    text: easyMDE.value(),
+                    note: submitNote ? submitNote.value : '',
+                    time: new Date().toISOString()
+                });
+                localStorage.setItem(storageKey, draft);
+                if (autoSaveStatus) {
+                    autoSaveStatus.textContent = '草稿已保存 ' + new Date().toLocaleTimeString();
+                    autoSaveStatus.style.opacity = 1;
+                    setTimeout(function() { autoSaveStatus.style.opacity = 0.5; }, 2000);
+                }
+            }, 2000);
+        }
+
+        easyMDE.codemirror.on('change', autoSaveLocal);
+        if (submitNote) submitNote.addEventListener('input', autoSaveLocal);
+        if (submitBtn) submitBtn.addEventListener('click', function() { localStorage.removeItem(storageKey); });
+    }
+})();
+</script>
+{% endblock %}

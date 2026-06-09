@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}教师工作台{% endblock %}
+
+{% block content %}
+<!-- 欢迎横幅 -->
+<div class="welcome-banner animate-in">
+    <div>
+        <h4>欢迎回来，{{ session.real_name }}老师</h4>
+        <p>您有 <strong>{{ pending_grade_count }}</strong> 份作业待批改 · {{ upcoming_count }} 份本周截止</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <div class="date-badge">
+            {{ now.strftime('%m-%d %A') if now is defined else '' }}
+        </div>
+        <a href="{{ url_for('teacher.publish') }}" class="btn btn-light btn-sm" style="font-weight:500">发布作业</a>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="card stat-card stat-total animate-in animate-in-delay-1"><div class="card-body">
+        <i class="fa-solid fa-book-open stat-icon"></i>
+        <div class="stat-value">{{ course_count }}</div><div class="stat-label">我的课程</div>
+    </div></div></div>
+    <div class="col-6 col-xl-3"><div class="card stat-card {{ 'stat-pending' if pending_grade_count > 0 else 'stat-graded' }} animate-in animate-in-delay-2"><div class="card-body">
+        <i class="fa-solid fa-pen-to-square stat-icon"></i>
+        <div class="stat-value">{{ pending_grade_count }}</div><div class="stat-label">待批改</div>
+    </div></div></div>
+    <div class="col-6 col-xl-3"><div class="card stat-card stat-submitted animate-in animate-in-delay-3"><div class="card-body">
+        <i class="fa-solid fa-sparkles stat-icon"></i>
+        <div class="stat-value">{{ upcoming_count }}</div><div class="stat-label">本周截止</div>
+    </div></div></div>
+    <div class="col-6 col-xl-3"><div class="card stat-card stat-users animate-in animate-in-delay-4"><div class="card-body">
+        <i class="fa-solid fa-file-lines stat-icon"></i>
+        <div class="stat-value">{{ assignment_stats|length }}</div><div class="stat-label">总作业数</div>
+    </div></div></div>
+</div>
+
+<!-- 主内容区 -->
+<div class="row g-4">
+    <div class="col-lg-8">
+        <!-- 作业批改进度 -->
+        {% if assignment_stats|length > 0 %}
+        <div class="table-card animate-in">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-550" style="font-size:.9rem">作业批改进度</h6>
+                {% set total_subs = assignment_stats | sum(attribute='submit_count') %}
+                {% set total_graded = assignment_stats | sum(attribute='graded_count') %}
+                {% if total_subs > 0 %}
+                <span class="badge {{ 'status-graded' if total_graded == total_subs else 'status-pending' }}">
+                    {{ (total_graded / total_subs * 100)|int }}% 已批改
+                </span>
+                {% endif %}
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>作业标题</th>
+                            <th>课程</th>
+                            <th>截止时间</th>
+                            <th style="width:85px">提交/批改</th>
+                            <th style="width:140px">进度</th>
+                            <th style="width:95px">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in assignment_stats %}
+                        <tr>
+                            <td><a href="{{ url_for('teacher.grade', assignment_id=a.id) }}" class="text-decoration-none fw-550">{{ a.title }}</a></td>
+                            <td class="text-secondary-custom" style="font-size:.8rem">{{ a.course_name }}</td>
+                            <td style="font-size:.82rem">
+                                <span class="countdown-timer" data-deadline="{{ a.deadline.isoformat() }}"></span>
+                            </td>
+                            <td><span class="fw-550" style="font-size:.82rem">{{ a.submit_count }}</span> <span class="text-tertiary-custom" style="font-size:.8rem">/ {{ a.graded_count }}</span></td>
+                            <td>
+                                {% if a.submit_count > 0 %}
+                                {% set pct = (a.graded_count / a.submit_count * 100)|int %}
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1" style="height:5px">
+                                        <div class="progress-bar {{ 'bg-success' if pct == 100 else 'bg-warning' }}" style="width:{{ pct }}%"></div>
+                                    </div>
+                                    <small class="{{ 'text-success' if pct == 100 else 'text-warning' }} fw-550" style="font-size:.72rem">{{ pct }}%</small>
+                                </div>
+                                {% else %}
+                                <small style="color:var(--text-tertiary);font-size:.78rem">暂无提交</small>
+                                {% endif %}
+                            </td>
+                            <td class="text-nowrap">
+                                <a href="{{ url_for('teacher.grade', assignment_id=a.id) }}" class="btn btn-sm btn-outline-primary">
+                                    {{ '批改' if a.pending_count > 0 else '查看' }}
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state animate-in">
+            <i class="fa-regular fa-clipboard"></i>
+            <h5 style="font-weight:600">暂无作业</h5>
+            <p>发布第一个作业开始教学吧</p>
+            <a href="{{ url_for('teacher.publish') }}" class="btn btn-primary mt-2">发布作业</a>
+        </div>
+        {% endif %}
+
+        <!-- 最近提交 -->
+        {% if recent_subs %}
+        <div class="table-card mt-4 animate-in">
+            <div class="card-header"><h6 class="mb-0 fw-550" style="font-size:.9rem">最近提交</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>学生</th>
+                            <th>作业</th>
+                            <th>课程</th>
+                            <th>提交时间</th>
+                            <th style="width:85px">状态</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in recent_subs %}
+                        <tr>
+                            <td><strong style="font-size:.82rem">{{ s.student_name }}</strong></td>
+                            <td style="font-size:.82rem">{{ s.assignment_title }}</td>
+                            <td class="text-secondary-custom" style="font-size:.8rem">{{ s.course_name }}</td>
+                            <td style="font-size:.8rem;color:var(--text-secondary)">{{ s.submit_time.strftime('%m-%d %H:%M') }}</td>
+                            <td>
+                                {% if s.graded %}
+                                <span class="badge status-graded">已批改</span>
+                                {% elif s.is_late %}
+                                <span class="badge status-late">迟交</span>
+                                {% else %}
+                                <span class="badge status-pending">待批改</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 右侧：图表 -->
+    <div class="col-lg-4">
+        <div class="card mb-4 animate-in" style="box-shadow:0 1px 3px rgba(0,0,0,.04)">
+            <div class="card-header py-2"><h6 class="mb-0 fw-550" style="font-size:.82rem">近7日提交量</h6></div>
+            <div class="card-body py-3"><canvas id="submissionsChart" height="180"></canvas></div>
+        </div>
+        <div class="card mb-4 animate-in" style="box-shadow:0 1px 3px rgba(0,0,0,.04)">
+            <div class="card-header py-2"><h6 class="mb-0 fw-550" style="font-size:.82rem">提交状态分布</h6></div>
+            <div class="card-body py-3"><canvas id="statusPieChart" height="180"></canvas></div>
+        </div>
+
+        {% if assignment_stats|length > 0 %}
+        {% set total_subs = assignment_stats | sum(attribute='submit_count') %}
+        {% set total_graded = assignment_stats | sum(attribute='graded_count') %}
+        {% if total_subs > 0 %}
+        <div class="card animate-in" style="box-shadow:0 1px 3px rgba(0,0,0,.04)">
+            <div class="card-header py-2"><h6 class="mb-0 fw-550" style="font-size:.82rem">总体批改率</h6></div>
+            <div class="card-body text-center py-3">
+                {% set pct = (total_graded / total_subs * 100)|int %}
+                <div style="position:relative;width:90px;height:90px;margin:0 auto">
+                    <svg width="90" height="90" viewBox="0 0 90 90">
+                        <circle cx="45" cy="45" r="38" fill="none" stroke="var(--fill-tertiary)" stroke-width="7"/>
+                        <circle cx="45" cy="45" r="38" fill="none"
+                            stroke="{{ '#34C759' if pct == 100 else '#FF9500' }}"
+                            stroke-width="7" stroke-linecap="round"
+                            stroke-dasharray="{{ pct * 2.387 }}" stroke-dashoffset="0"
+                            transform="rotate(-90 45 45)"/>
+                    </svg>
+                    <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:1.15rem;font-weight:700;letter-spacing:-.01em">{{ pct }}%</div>
+                </div>
+                <small style="color:var(--text-tertiary);font-size:.78rem;margin-top:.3rem;display:block">{{ total_graded }} / {{ total_subs }} 已批改</small>
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var submissionsCtx = document.getElementById('submissionsChart');
+    if (submissionsCtx) {
+        new Chart(submissionsCtx, {
+            type: 'bar',
+            data: {
+                labels: [{% for d in last_7_days %}'{{ d.label }}'{% if not loop.last %},{% endif %}{% endfor %}],
+                datasets: [{
+                    label: '提交数',
+                    data: [{% for d in last_7_days %}{{ d.count }}{% if not loop.last %},{% endif %}{% endfor %}],
+                    backgroundColor: 'rgba(0,122,255,0.7)',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+    var statusCtx = document.getElementById('statusPieChart');
+    if (statusCtx) {
+        new Chart(statusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['已批改', '待批改', '迟交'],
+                datasets: [{
+                    data: [{{ status_distribution.graded }}, {{ status_distribution.pending }}, {{ status_distribution.late }}],
+                    backgroundColor: ['rgba(52,199,89,0.7)', 'rgba(0,122,255,0.7)', 'rgba(255,149,0,0.7)'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 14, font: { size: 11 } } } }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

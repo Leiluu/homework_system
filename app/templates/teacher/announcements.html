@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}公告管理{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.dashboard') }}">工作台</a></li>
+        <li class="breadcrumb-item active">公告管理</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0"><i class="fa-solid fa-bullhorn me-2"></i>公告管理</h4>
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addAnnouncementModal"><i class="fa-solid fa-plus me-1"></i>发布公告</button>
+</div>
+
+<!-- 发布公告弹窗 -->
+<div class="modal fade" id="addAnnouncementModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title"><i class="fa-solid fa-plus me-1"></i>发布公告</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="POST">
+        <div class="modal-body">
+            <div class="mb-2">
+                <label class="form-label small fw-semibold">课程</label>
+                <select class="form-select form-select-sm" name="course_id" required>
+                    <option value="">-- 选择课程 --</option>
+                    {% for c in courses %}
+                    <option value="{{ c.id }}">{{ c.course_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small fw-semibold">标题</label>
+                <input class="form-control form-control-sm" name="title" placeholder="公告标题" required>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small fw-semibold">内容</label>
+                <textarea class="form-control form-control-sm" name="content" rows="4" placeholder="公告内容（可选）"></textarea>
+            </div>
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="is_pinned" name="is_pinned" value="1">
+                <label class="form-check-label small" for="is_pinned">置顶公告</label>
+            </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button><button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-paper-plane me-1"></i>发布</button></div>
+        </form>
+    </div></div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+        <h6 class="mb-0 fw-semibold small"><i class="fa-solid fa-list me-1"></i>公告列表</h6>
+        <span class="badge bg-secondary">{{ announcements|length }} 条公告</span>
+    </div>
+    <div class="card-body p-0">
+        {% if announcements|length == 0 %}
+        <div class="empty-state"><i class="fa-solid fa-bullhorn"></i><h5>暂无公告</h5><p>点击上方按钮发布第一条公告</p></div>
+        {% else %}
+        <div class="list-group list-group-flush">
+            {% for a in announcements %}
+            <div class="list-group-item px-3 py-2">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <strong>{{ a.title }}</strong>
+                            {% if a.is_pinned %}<span class="badge bg-warning text-dark" style="font-size:.6rem">置顶</span>{% endif %}
+                            <span class="badge bg-light text-dark small">{{ a.course.course_name }}</span>
+                        </div>
+                        {% if a.content %}<p class="text-muted small mb-0">{{ a.content|truncate(200) }}</p>{% endif %}
+                    </div>
+                    <div class="d-flex align-items-center gap-2 ms-3 flex-shrink-0">
+                        <small class="text-muted">{{ a.created_at.strftime('%m-%d %H:%M') }}</small>
+                        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editAnn{{ a.id }}" title="编辑"><i class="fa-solid fa-pen"></i></button>
+                        <form method="POST" action="{{ url_for('teacher.delete_announcement', ann_id=a.id) }}" style="display:inline" onsubmit="event.preventDefault();showConfirm('删除公告','确认删除该公告？',()=>this.submit())">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="删除"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 编辑公告弹窗 -->
+{% for a in announcements %}
+<div class="modal fade" id="editAnn{{ a.id }}" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">编辑公告</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="POST" action="{{ url_for('teacher.edit_announcement', ann_id=a.id) }}">
+        <div class="modal-body">
+            <div class="mb-2">
+                <label class="form-label small fw-semibold">标题</label>
+                <input class="form-control form-control-sm" name="title" value="{{ a.title }}" required>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small fw-semibold">内容</label>
+                <textarea class="form-control form-control-sm" name="content" rows="4">{{ a.content or '' }}</textarea>
+            </div>
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" name="is_pinned" value="1" {% if a.is_pinned %}checked{% endif %}>
+                <label class="form-check-label small">置顶公告</label>
+            </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button><button type="submit" class="btn btn-sm btn-primary">保存</button></div>
+        </form>
+    </div></div>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}管理概览{% endblock %}
+
+{% block content %}
+<!-- 欢迎横幅 -->
+<div class="welcome-banner animate-in">
+    <div>
+        <h4><i class="fa-solid fa-gauge me-2"></i>系统概览</h4>
+        <p>{{ total_students }} 名学生 · {{ total_teachers }} 名教师 · {{ total_courses }} 门课程 · {{ total_classes }} 个班级</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('admin.data_export', type='all') }}" class="btn btn-light btn-sm"><i class="fa-solid fa-download me-1"></i>导出数据</a>
+        <a href="{{ url_for('admin.system_settings') }}" class="btn btn-outline-light btn-sm"><i class="fa-solid fa-sliders me-1"></i>系统设置</a>
+    </div>
+</div>
+
+<!-- 统计卡片 第一行 -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><div class="card stat-card stat-submitted animate-in animate-in-delay-1"><div class="card-body text-center">
+        <i class="fa-solid fa-user-graduate stat-icon"></i>
+        <div class="stat-value">{{ total_students }}</div><div class="stat-label">学生</div>
+    </div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card stat-graded animate-in animate-in-delay-2"><div class="card-body text-center">
+        <i class="fa-solid fa-chalkboard-user stat-icon"></i>
+        <div class="stat-value">{{ total_teachers }}</div><div class="stat-label">教师</div>
+    </div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card stat-pending animate-in animate-in-delay-3"><div class="card-body text-center">
+        <i class="fa-solid fa-book stat-icon"></i>
+        <div class="stat-value">{{ total_courses }}</div><div class="stat-label">课程</div>
+    </div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card stat-users animate-in animate-in-delay-4"><div class="card-body text-center">
+        <i class="fa-solid fa-school stat-icon"></i>
+        <div class="stat-value">{{ total_classes }}</div><div class="stat-label">班级</div>
+    </div></div></div>
+</div>
+
+<!-- 统计卡片 第二行 -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><div class="card stat-card stat-total animate-in animate-in-delay-1"><div class="card-body text-center">
+        <i class="fa-solid fa-file-lines stat-icon"></i>
+        <div class="stat-value">{{ total_assignments }}</div><div class="stat-label">已发布作业</div>
+    </div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card stat-submitted animate-in animate-in-delay-2"><div class="card-body text-center">
+        <i class="fa-solid fa-paper-plane stat-icon"></i>
+        <div class="stat-value">{{ total_submissions }}</div><div class="stat-label">总提交</div>
+    </div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card stat-graded animate-in animate-in-delay-3"><div class="card-body text-center">
+        <i class="fa-solid fa-check-circle stat-icon"></i>
+        <div class="stat-value">{{ graded_count }}</div><div class="stat-label">已批改</div>
+    </div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card stat-overdue animate-in animate-in-delay-4"><div class="card-body text-center">
+        <i class="fa-solid fa-hourglass-half stat-icon"></i>
+        <div class="stat-value">{{ pending_count }}</div><div class="stat-label">待批改</div>
+    </div></div></div>
+</div>
+
+<!-- 主内容区 -->
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="table-card animate-in">
+            <div class="card-header"><h6 class="mb-0 fw-semibold small"><i class="fa-solid fa-table me-1"></i>课程批改进度</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>课程</th><th>教师</th><th>作业数</th><th>提交数</th><th>已批改</th><th style="width:140px">批改率</th></tr></thead>
+                    <tbody>
+                        {% for c in course_overview %}
+                        <tr>
+                            <td><strong class="small">{{ c.name }}</strong></td>
+                            <td class="text-muted small">{{ c.teacher }}</td>
+                            <td class="small">{{ c.assignments }}</td>
+                            <td class="small">{{ c.submissions }}</td>
+                            <td class="small">{{ c.graded }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1" style="height:5px">
+                                        <div class="progress-bar {{ 'bg-success' if c.rate >= 80 else 'bg-warning' }}" style="width:{{ c.rate }}%"></div>
+                                    </div>
+                                    <small class="fw-semibold {{ 'text-success' if c.rate >= 80 else 'text-warning' }}" style="font-size:.75rem">{{ c.rate }}%</small>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3 animate-in">
+            <div class="card-header py-2"><h6 class="mb-0 small fw-semibold"><i class="fa-solid fa-chart-bar me-1"></i>课程提交/批改对比</h6></div>
+            <div class="card-body py-2"><canvas id="courseBarChart" height="200"></canvas></div>
+        </div>
+        <div class="card animate-in">
+            <div class="card-header py-2"><h6 class="mb-0 small fw-semibold"><i class="fa-solid fa-chart-pie me-1"></i>用户角色分布</h6></div>
+            <div class="card-body py-2"><canvas id="rolePieChart" height="200"></canvas></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var courseCtx = document.getElementById('courseBarChart');
+    if (courseCtx) {
+        new Chart(courseCtx, {
+            type: 'bar',
+            data: {
+                labels: [{% for c in course_overview %}{{ c.name[:12] | tojson }}{% if not loop.last %},{% endif %}{% endfor %}],
+                datasets: [
+                    { label: '提交数', data: [{% for c in course_overview %}{{ c.submissions }}{% if not loop.last %},{% endif %}{% endfor %}], backgroundColor: 'rgba(79,142,247,0.7)', borderRadius: 4 },
+                    { label: '已批改', data: [{% for c in course_overview %}{{ c.graded }}{% if not loop.last %},{% endif %}{% endfor %}], backgroundColor: 'rgba(40,199,111,0.7)', borderRadius: 4 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true } },
+                plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12, font: { size: 11 } } } }
+            }
+        });
+    }
+    var roleCtx = document.getElementById('rolePieChart');
+    if (roleCtx) {
+        new Chart(roleCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['学生', '教师', '管理员'],
+                datasets: [{ data: [{{ total_students }}, {{ total_teachers }}, {{ total_admins }}], backgroundColor: ['rgba(79,142,247,0.7)', 'rgba(40,199,111,0.7)', 'rgba(255,159,67,0.7)'], borderWidth: 0 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12, font: { size: 11 } } } }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

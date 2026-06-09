@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}发布新作业{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.dashboard') }}">工作台</a></li>
+        <li class="breadcrumb-item active">发布新作业</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0"><i class="fa-solid fa-plus-circle me-2"></i>发布新作业</h4>
+    <button type="button" class="btn btn-outline-info btn-sm" data-bs-toggle="modal" data-bs-target="#templateModal">
+        <i class="fa-solid fa-copy me-1"></i>从模板创建
+    </button>
+</div>
+
+<form method="POST" id="publishForm">
+    <div class="row g-3">
+        <!-- 左侧：主要内容 -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">所属课程 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="course_id" required>
+                                <option value="">-- 请选择课程 --</option>
+                                {% for c in courses %}
+                                <option value="{{ c.id }}">{{ c.course_name }} ({{ c.course_code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold small">作业标题 <span class="text-danger">*</span></label>
+                            <input class="form-control" name="title" placeholder="如：实验一：ER图设计" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold small">截止时间 <span class="text-danger">*</span></label>
+                            <input class="form-control" name="deadline" type="datetime-local" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">作业要求</label>
+                        <div id="requirementEditor" style="min-height:200px"></div>
+                        <textarea class="form-control d-none" name="requirement" id="requirementHidden"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：设置面板 -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header py-2"><h6 class="mb-0 small fw-semibold"><i class="fa-solid fa-gear me-1"></i>评分设置</h6></div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">总分</label>
+                        <input class="form-control form-control-sm" name="total_score" type="number" step="0.01" value="100.00" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">课程权重 (%)</label>
+                        <input class="form-control form-control-sm" name="weight" type="number" step="0.01" value="0" min="0" max="100">
+                        <div class="form-text small">用于计算课程总评，0表示不参与</div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">开始时间</label>
+                        <input class="form-control form-control-sm" name="start_time" type="datetime-local">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">迟交策略</label>
+                        <select class="form-select form-select-sm" name="late_policy"
+                            onchange="document.getElementById('penalty_group').style.display = this.value === 'penalty' ? '' : 'none'">
+                            <option value="allow">允许迟交</option>
+                            <option value="penalty">迟交扣分</option>
+                            <option value="deny">不允许迟交</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="penalty_group" style="display: none;">
+                        <label class="form-label small fw-semibold">扣分比例 (%)</label>
+                        <input class="form-control form-control-sm" name="late_penalty" type="number" step="0.01" value="10.00">
+                        <div class="form-text small">填10表示扣总分10%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-column gap-2">
+                <button type="submit" name="action" value="publish" class="btn btn-primary w-100"><i class="fa-solid fa-paper-plane me-1"></i>发布作业</button>
+                <button type="submit" name="action" value="draft" class="btn btn-outline-secondary w-100"><i class="fa-solid fa-floppy-disk me-1"></i>保存草稿</button>
+                <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-light w-100">取消</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<!-- 作业模板弹窗 -->
+<div class="modal fade" id="templateModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">从模板创建作业</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body" id="templateList">
+            <div class="text-center py-3 text-muted">加载中...</div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">关闭</button>
+            <button type="button" class="btn btn-sm btn-danger d-none" id="deleteTemplateBtn" onclick="deleteSelectedTemplate()"><i class="fa-solid fa-trash me-1"></i>删除选中模板</button>
+        </div>
+    </div></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+<script>
+var quill = new Quill('#requirementEditor', {
+    theme: 'snow',
+    placeholder: '详细描述作业要求和评分标准...',
+    modules: { toolbar: [
+        ['bold','italic','underline','strike'],
+        ['blockquote','code-block'],
+        [{ 'list': 'ordered'},{ 'list': 'bullet' }],
+        ['link'],
+        ['clean']
+    ]}
+});
+document.getElementById('publishForm').addEventListener('submit', function() {
+    document.getElementById('requirementHidden').value = quill.root.innerHTML.trim() || '';
+});
+
+var selectedTemplateId = null;
+
+function loadTemplates() {
+    fetch('/teacher/templates')
+        .then(function(r) { return r.json(); })
+        .then(function(templates) {
+            var list = document.getElementById('templateList');
+            if (templates.length === 0) {
+                list.innerHTML = '<div class="text-center py-3 text-muted">暂无模板，发布作业时可勾选"保存为模板"</div>';
+                return;
+            }
+            var html = '<div class="list-group list-group-flush">';
+            templates.forEach(function(t) {
+                html += '<button type="button" class="list-group-item list-group-item-action" data-id="' + t.id + '"';
+                html += ' data-title="' + t.title.replace(/"/g, '&quot;') + '"';
+                html += ' data-requirement="' + (t.requirement || '').replace(/"/g, '&quot;') + '"';
+                html += ' data-total-score="' + t.total_score + '"';
+                html += ' data-late-policy="' + t.late_policy + '"';
+                html += ' data-late-penalty="' + (t.late_penalty || '') + '"';
+                html += ' data-weight="' + (t.weight || 0) + '"';
+                html += ' onclick="applyTemplate(this)">';
+                html += '<div class="d-flex justify-content-between align-items-center">';
+                html += '<div><strong>' + t.title + '</strong><br><small class="text-muted">满分:' + t.total_score + ' / 策略:' + ({'allow':'允许迟交','penalty':'迟交扣分','deny':'禁止迟交'}[t.late_policy] || t.late_policy) + '</small></div>';
+                html += '<i class="fa-solid fa-chevron-right text-muted small"></i>';
+                html += '</div></button>';
+            });
+            html += '</div>';
+            list.innerHTML = html;
+        })
+        .catch(function() {
+            document.getElementById('templateList').innerHTML = '<div class="text-center py-3 text-danger">加载失败</div>';
+        });
+}
+
+function applyTemplate(btn) {
+    var title = btn.getAttribute('data-title');
+    var requirement = btn.getAttribute('data-requirement');
+    var totalScore = btn.getAttribute('data-total-score');
+    var latePolicy = btn.getAttribute('data-late-policy');
+    var latePenalty = btn.getAttribute('data-late-penalty');
+    var weight = btn.getAttribute('data-weight');
+
+    document.querySelector('input[name="title"]').value = title;
+    quill.root.innerHTML = requirement;
+    document.getElementById('requirementHidden').value = requirement;
+    document.querySelector('input[name="total_score"]').value = totalScore;
+    document.querySelector('select[name="late_policy"]').value = latePolicy;
+    if (latePenalty) { document.querySelector('input[name="late_penalty"]').value = latePenalty; }
+    document.querySelector('input[name="weight"]').value = weight;
+
+    var policySelect = document.querySelector('select[name="late_policy"]');
+    var penaltyGroup = document.getElementById('penalty_group');
+    if (penaltyGroup) { penaltyGroup.style.display = policySelect.value === 'penalty' ? '' : 'none'; }
+
+    selectedTemplateId = btn.getAttribute('data-id');
+    document.getElementById('deleteTemplateBtn').classList.remove('d-none');
+    var modal = bootstrap.Modal.getInstance(document.getElementById('templateModal'));
+    modal.hide();
+}
+
+function deleteSelectedTemplate() {
+    if (!selectedTemplateId) return;
+    showConfirm('删除模板', '确认删除此作业模板？', function() {
+        var form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/teacher/templates/delete/' + selectedTemplateId;
+        var csrf = document.createElement('input');
+        csrf.type = 'hidden'; csrf.name = '_csrf_token';
+        csrf.value = '{{ csrf_token }}';
+        form.appendChild(csrf);
+        document.body.appendChild(form);
+        form.submit();
+    });
+}
+
+var templateModal = document.getElementById('templateModal');
+if (templateModal) { templateModal.addEventListener('show.bs.modal', loadTemplates); }
+</script>
+{% endblock %}

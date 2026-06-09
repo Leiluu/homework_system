@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block title %}成绩总览{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('student.dashboard') }}">我的作业</a></li>
+        <li class="breadcrumb-item active">成绩总览</li>
+    </ol>
+</nav>
+
+<div class="mb-3">
+    <h2 class="fw-bold mb-0">成绩总览</h2>
+    <small class="text-muted">所有课程作业的成绩汇总</small>
+</div>
+
+{% if total_assignments > 0 %}
+<div class="row g-3 mb-4 animate-in">
+    <div class="col-4 col-md-2">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="stat-value text-stat-primary">{{ total_assignments }}</div>
+            <div class="stat-label text-muted small">总作业</div>
+        </div>
+    </div>
+    <div class="col-4 col-md-2">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="stat-value text-stat-warning">{{ submitted_count }}</div>
+            <div class="stat-label text-muted small">已提交</div>
+        </div>
+    </div>
+    <div class="col-4 col-md-2">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="stat-value text-stat-success">{{ graded_count }}</div>
+            <div class="stat-label text-muted small">已批改</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="stat-value" style="color:{{ 'var(--success)' if avg_score and avg_score >= 60 else 'var(--danger)' }}">{{ avg_score|string if avg_score else '-' }}</div>
+            <div class="stat-label text-muted small">平均分</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="stat-value text-stat-primary">{{ rank|string if rank else '-' }}</div>
+            <div class="stat-label text-muted small">班级排名 / {{ total_classmates }}</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if trend_data and trend_data|length > 1 %}
+<div class="card shadow-sm mb-4 animate-in">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-semibold"><i class="fa-solid fa-chart-line me-1"></i>成绩趋势</h6>
+        <div class="btn-group btn-group-sm" role="group">
+            <input type="radio" class="btn-check" name="chartMode" id="chartAbsolute" value="absolute" checked>
+            <label class="btn btn-outline-secondary btn-sm" for="chartAbsolute">原始分</label>
+            <input type="radio" class="btn-check" name="chartMode" id="chartPercent" value="percent">
+            <label class="btn btn-outline-secondary btn-sm" for="chartPercent">百分比</label>
+        </div>
+    </div>
+    <div class="card-body"><canvas id="trendChart" height="220"></canvas></div>
+</div>
+{% endif %}
+
+{% if grades|length == 0 %}
+<div class="empty-state animate-in">
+    <i class="fa-solid fa-chart-simple"></i>
+    <h5>暂无成绩数据</h5>
+    <p>你还未被分配到班级或暂无作业</p>
+</div>
+{% else %}
+<div class="card shadow-sm animate-in">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>作业</th>
+                    <th>课程</th>
+                    <th>满分</th>
+                    <th>截止</th>
+                    <th>提交时间</th>
+                    <th>状态</th>
+                    <th>得分</th>
+                    <th>评语</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for g in grades %}
+                <tr class="grade-row" data-comment="{{ g.comment or '' }}">
+                    <td><strong>{{ g.assignment_title }}</strong></td>
+                    <td class="text-muted">{{ g.course_name }}</td>
+                    <td>{{ g.full_score }}</td>
+                    <td class="small">{{ g.deadline.strftime('%m-%d %H:%M') }}</td>
+                    <td class="small">{{ g.submit_time.strftime('%m-%d %H:%M') if g.submit_time else '-' }}</td>
+                    <td>
+                        {% if g.submit_time is none %}
+                        <span class="badge status-overdue"><i class="fa-solid fa-xmark me-1"></i>未提交</span>
+                        {% elif g.score is not none %}
+                        <span class="badge status-graded"><i class="fa-solid fa-check me-1"></i>已批改</span>
+                        {% elif g.submission_status == 'returned' %}
+                        <span class="badge status-late"><i class="fa-solid fa-rotate-left me-1"></i>已退回</span>
+                        {% elif g.is_late %}
+                        <span class="badge status-late"><i class="fa-solid fa-clock me-1"></i>迟交</span>
+                        {% else %}
+                        <span class="badge status-submitted"><i class="fa-regular fa-paper-plane me-1"></i>已提交</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if g.score is not none %}
+                        {% set s = g.score|float %}
+                        <strong class="text-{{ 'success' if s >= g.full_score|float * 0.6 else 'danger' }}">{{ s }}</strong>
+                        <small class="text-muted">/{{ g.full_score }}</small>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">
+                        {% if g.comment %}
+                        <span class="comment-preview">{{ g.comment|truncate(30) }}</span>
+                        <a href="#" class="comment-toggle text-decoration-none small" onclick="event.preventDefault();toggleComment(this);return false;">展开</a>
+                        <span class="comment-full d-none">{{ g.comment }}</span>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% if total_pages > 1 %}
+<div class="d-flex justify-content-between align-items-center mt-3">
+    <small class="text-muted">共 {{ total }} 项，第 {{ page }}/{{ total_pages }} 页</small>
+    <nav>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {{ 'disabled' if page <= 1 }}"><a class="page-link" href="?page={{ page-1 }}">&laquo;</a></li>
+            {% for p in range(1, total_pages+1) %}
+            {% if p == page %}
+            <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+            {% elif p <= 3 or p > total_pages-3 or (p >= page-1 and p <= page+1) %}
+            <li class="page-item"><a class="page-link" href="?page={{ p }}">{{ p }}</a></li>
+            {% elif p == 4 or p == total_pages-3 %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+            {% endfor %}
+            <li class="page-item {{ 'disabled' if page >= total_pages }}"><a class="page-link" href="?page={{ page+1 }}">&raquo;</a></li>
+        </ul>
+    </nav>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if trend_data and trend_data|length > 1 %}
+<script>
+(function() {
+    var trendData = {{ trend_data | tojson }};
+    var ctx = document.getElementById('trendChart');
+    if (!ctx) return;
+
+    var courseColors = {
+        'default': ['#4f8ef7','#28c76f','#ff9f43','#ea5455','#a78bfa','#00cfe8','#fb8b24','#6c5ce7']
+    };
+
+    function getColor(idx) {
+        return courseColors.default[idx % courseColors.default.length];
+    }
+
+    function buildDatasets(mode) {
+        // Build absolute score dataset
+        var labels = trendData.map(function(d) { return d.title; });
+        var absData = trendData.map(function(d) { return d.score; });
+        var pctData = trendData.map(function(d) { return d.full_score > 0 ? Math.round(d.score / d.full_score * 10000) / 100 : 0; });
+        var maxData = trendData.map(function(d) { return d.full_score; });
+
+        var datasets = [];
+        if (mode === 'percent') {
+            datasets.push({
+                label: '得分率 (%)',
+                data: pctData,
+                borderColor: '#4f8ef7',
+                backgroundColor: 'rgba(79,142,247,0.15)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                pointBackgroundColor: pctData.map(function(v, i) { return v >= 60 ? '#28c76f' : '#ea5455'; })
+            });
+        } else {
+            datasets.push({
+                label: '得分',
+                data: absData,
+                borderColor: '#4f8ef7',
+                backgroundColor: 'rgba(79,142,247,0.15)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                pointBackgroundColor: trendData.map(function(d) { return d.score >= d.full_score * 0.6 ? '#28c76f' : '#ea5455'; })
+            });
+            datasets.push({
+                label: '满分',
+                data: maxData,
+                borderColor: '#ccc',
+                borderDash: [5, 5],
+                fill: false,
+                pointRadius: 0,
+                pointHoverRadius: 0
+            });
+        }
+        return { labels: labels, datasets: datasets };
+    }
+
+    var initial = buildDatasets('absolute');
+    var chart = new Chart(ctx, {
+        type: 'line',
+        data: initial,
+        options: {
+            responsive: true,
+            interaction: { intersect: false, mode: 'index' },
+            plugins: {
+                legend: { display: true, position: 'bottom' },
+                tooltip: {
+                    callbacks: {
+                        afterLabel: function(tooltipCtx) {
+                            var i = tooltipCtx.dataIndex;
+                            var d = trendData[i];
+                            if (d) return '课程: ' + d.course + ' | ' + Math.round(d.score / d.full_score * 100) + '%';
+                            return '';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: { display: true, text: '分数' }
+                },
+                x: {
+                    ticks: { maxRotation: 30 }
+                }
+            }
+        }
+    });
+
+    // Toggle absolute/percent
+    document.querySelectorAll('input[name="chartMode"]').forEach(function(radio) {
+        radio.addEventListener('change', function() {
+            var mode = this.value;
+            var newData = buildDatasets(mode);
+            chart.data.labels = newData.labels;
+            chart.data.datasets = newData.datasets;
+            chart.options.scales.y.title.text = mode === 'percent' ? '百分比 (%)' : '分数';
+            if (mode === 'percent') {
+                chart.options.scales.y.max = 100;
+            } else {
+                delete chart.options.scales.y.max;
+            }
+            chart.update();
+        });
+    });
+})();
+</script>
+{% endif %}
+<script>
+function toggleComment(el) {
+    var td = el.parentElement;
+    var preview = td.querySelector('.comment-preview');
+    var full = td.querySelector('.comment-full');
+    if (full.classList.contains('d-none')) {
+        preview.classList.add('d-none');
+        full.classList.remove('d-none');
+        el.textContent = '收起';
+    } else {
+        preview.classList.remove('d-none');
+        full.classList.add('d-none');
+        el.textContent = '展开';
+    }
+}
+</script>
+{% endblock %}

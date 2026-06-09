@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}课程管理{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ url_for('admin.overview') }}">管理</a></li><li class="breadcrumb-item active">课程管理</li></ol></nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0"><i class="fa-solid fa-book me-2"></i>课程管理</h4>
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addCourseModal"><i class="fa-solid fa-plus me-1"></i>添加课程</button>
+</div>
+
+<!-- 添加弹窗 -->
+<div class="modal fade" id="addCourseModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title"><i class="fa-solid fa-plus me-1"></i>添加课程</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="POST" action="{{ url_for('admin.add_course') }}">
+        <div class="modal-body">
+            <div class="mb-2">
+                <label class="form-label small fw-semibold">课程编号</label>
+                <input class="form-control form-control-sm" name="course_code" placeholder="如：DB202401" required>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small fw-semibold">课程名称</label>
+                <input class="form-control form-control-sm" name="course_name" placeholder="如：数据库系统原理" required>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small fw-semibold">学期</label>
+                <input class="form-control form-control-sm" name="semester" placeholder="如：2025-2026-1" required>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small fw-semibold">授课教师</label>
+                <select class="form-select form-select-sm" name="teacher_id">
+                    <option value="">-- 暂不分配 --</option>
+                    {% for tid, tname in teachers.items() %}
+                    <option value="{{ tid }}">{{ tname }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button><button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-check me-1"></i>添加</button></div>
+        </form>
+    </div></div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+        <h6 class="mb-0 fw-semibold small"><i class="fa-solid fa-list me-1"></i>课程列表</h6>
+        <span class="badge bg-secondary">{{ courses|length }} 门课程</span>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle table-sortable">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:120px" class="sortable">编号</th>
+                    <th class="sortable">名称</th>
+                    <th style="width:120px" class="sortable">学期</th>
+                    <th style="width:120px">教师</th>
+                    <th style="width:80px">状态</th>
+                    <th style="width:90px">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in courses %}
+                <tr>
+                    <td><code>{{ c.course_code }}</code></td>
+                    <td><strong>{{ c.course_name }}</strong></td>
+                    <td class="text-muted small">{{ c.semester }}</td>
+                    <td>{{ c.teacher.real_name if c.teacher else '<span class="text-muted">未分配</span>'|safe }}</td>
+                    <td><span class="badge bg-{{ 'success' if c.status == 1 else 'secondary' }}">{{ '正常' if c.status == 1 else '停用' }}</span></td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editCourse{{ c.id }}" title="编辑"><i class="fa-solid fa-pen"></i></button>
+                            <form method="POST" action="{{ url_for('admin.delete_course', course_id=c.id) }}" onsubmit="event.preventDefault();showConfirm('删除课程','确认删除课程 {{ c.course_name }}？',()=>this.submit())">
+                                <button class="btn btn-sm btn-outline-danger" title="删除"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                <!-- 编辑弹窗 -->
+                <div class="modal fade" id="editCourse{{ c.id }}" tabindex="-1">
+                    <div class="modal-dialog"><div class="modal-content">
+                        <div class="modal-header"><h5 class="modal-title">编辑课程</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                        <form method="POST" action="{{ url_for('admin.edit_course', course_id=c.id) }}">
+                        <div class="modal-body">
+                            <div class="mb-2"><label class="form-label small">课程名称</label><input class="form-control form-control-sm" name="course_name" value="{{ c.course_name }}" required></div>
+                            <div class="mb-2"><label class="form-label small">学期</label><input class="form-control form-control-sm" name="semester" value="{{ c.semester }}" required></div>
+                            <div class="mb-2"><label class="form-label small">授课教师</label>
+                                <select class="form-select form-select-sm" name="teacher_id">
+                                    <option value="">-- 暂不分配 --</option>
+                                    {% for tid, tname in teachers.items() %}
+                                    <option value="{{ tid }}" {{ 'selected' if c.teacher_id == tid }}>{{ tname }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-2"><label class="form-label small">状态</label>
+                                <select class="form-select form-select-sm" name="status">
+                                    <option value="1" {{ 'selected' if c.status == 1 }}>正常</option>
+                                    <option value="0" {{ 'selected' if c.status == 0 }}>停用</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="modal-footer"><button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button><button type="submit" class="btn btn-sm btn-primary">保存</button></div>
+                        </form>
+                    </div></div>
+                </div>
+                {% endfor %}
+                {% if courses|length == 0 %}
+                <tr><td colspan="6"><div class="empty-state"><i class="fa-solid fa-book"></i><h5>暂无课程</h5><p>点击上方按钮添加</p></div></td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

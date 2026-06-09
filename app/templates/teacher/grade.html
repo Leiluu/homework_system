@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+
+{% block title %}批改 - {{ assignment.title }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.dashboard') }}">工作台</a></li>
+        <li class="breadcrumb-item active">{{ assignment.title }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">{{ assignment.title }}</h4>
+        <small class="text-muted">{{ assignment.course.course_name }} &middot; 截止 {{ assignment.deadline.strftime('%m-%d %H:%M') }}</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('teacher.edit_assignment', assignment_id=assignment.id) }}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-pen me-1"></i>编辑</a>
+        <button class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#extendModal"><i class="fa-solid fa-calendar-plus me-1"></i>延期</button>
+        <button class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#remindModal"><i class="fa-solid fa-bell me-1"></i>催交</button>
+        <a href="{{ url_for('teacher.discussion', assignment_id=assignment.id) }}" class="btn btn-outline-info btn-sm"><i class="fa-solid fa-comments me-1"></i>讨论</a>
+        <a href="{{ url_for('teacher.copy_assignment', assignment_id=assignment.id) }}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-copy me-1"></i>复制</a>
+        <a href="{{ url_for('teacher.export_grades', assignment_id=assignment.id) }}" class="btn btn-outline-success btn-sm"><i class="fa-solid fa-file-excel me-1"></i>导出成绩</a>
+        <a href="{{ url_for('teacher.download_all_files', assignment_id=assignment.id) }}" class="btn btn-outline-info btn-sm"><i class="fa-solid fa-file-zipper me-1"></i>打包附件</a>
+        <a href="{{ url_for('teacher.peer_review_setup', assignment_id=assignment.id) }}" class="btn btn-outline-info btn-sm"><i class="fa-solid fa-users-between-lines me-1"></i>互评</a>
+        <form method="POST" action="{{ url_for('teacher.delete_assignment', assignment_id=assignment.id) }}" style="display:inline" onsubmit="event.preventDefault();showConfirm('删除作业','确认删除该作业？此操作不可恢复',()=>this.submit())">
+            <button type="submit" class="btn btn-outline-dark btn-sm"><i class="fa-solid fa-trash me-1"></i>删除</button>
+        </form>
+    </div>
+</div>
+
+<!-- 批量操作栏 -->
+{% if submissions|length > 0 %}
+<div class="card shadow-sm mb-3 border-primary border-opacity-25">
+    <div class="card-body py-2">
+        <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-semibold small"><i class="fa-solid fa-layer-group me-1"></i>批量操作</span>
+            <div class="d-flex gap-2">
+                <form method="POST" action="{{ url_for('teacher.download_selected', assignment_id=assignment.id) }}" id="selectedDownloadForm" style="display:inline">
+                    <input type="hidden" name="selected_ids" id="selectedIdsField">
+                    <button type="button" class="btn btn-outline-info btn-sm" onclick="submitSelectedDownload()"><i class="fa-solid fa-file-zipper me-1"></i>下载选中附件</button>
+                </form>
+                <button type="button" class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#batchScoreModal"><i class="fa-solid fa-equals me-1"></i>批量设分</button>
+                <button type="button" class="btn btn-outline-info btn-sm" data-bs-toggle="modal" data-bs-target="#batchCommentModal"><i class="fa-solid fa-comment-medical me-1"></i>批量评语</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="batchSubmit('save_all')"><i class="fa-solid fa-floppy-disk me-1"></i>全部保存草稿</button>
+                <button type="button" class="btn btn-success btn-sm" onclick="batchSubmit('publish_all')"><i class="fa-solid fa-check-double me-1"></i>全部发布</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="showConfirm('批量退回', '确认退回所有未批改的提交？已发布成绩的提交不受影响。', function(){ batchSubmit('batch_return'); })"><i class="fa-solid fa-rotate-left me-1"></i>批量退回</button>
+            </div>
+        </div>
+        <form method="POST" id="batchGradeForm">
+            <input type="hidden" name="action" id="batchAction" value="save_all">
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- 催交确认弹窗 -->
+<div class="modal fade" id="remindModal" tabindex="-1">
+    <div class="modal-dialog modal-sm"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">确认催交</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body"><p>确认向所有未提交学生发送催交通知？</p></div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button>
+            <form method="POST" action="{{ url_for('teacher.remind', assignment_id=assignment.id) }}" style="display:inline">
+                <button type="submit" class="btn btn-sm btn-danger">确认催交</button>
+            </form>
+        </div>
+    </div></div>
+</div>
+
+<!-- 延期弹窗 -->
+<div class="modal fade" id="extendModal" tabindex="-1">
+    <div class="modal-dialog modal-sm"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">延长截止时间</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="POST" action="{{ url_for('teacher.extend_deadline', assignment_id=assignment.id) }}">
+        <div class="modal-body">
+            <p class="small text-muted">当前截止：{{ assignment.deadline.strftime('%Y-%m-%d %H:%M') }}</p>
+            <input type="datetime-local" class="form-control" name="new_deadline"
+                value="{{ assignment.deadline.strftime('%Y-%m-%dT%H:%M') }}" required>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button><button type="submit" class="btn btn-sm btn-primary">确认延期</button></div>
+        </form>
+    </div></div>
+</div>
+
+<!-- 批量设分弹窗 -->
+<div class="modal fade" id="batchScoreModal" tabindex="-1">
+    <div class="modal-dialog modal-sm"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">批量设置分数</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <p class="small text-muted">为当前页面所有有分数的提交统一设置相同分数（空白分数的不会被设置）</p>
+            <label class="form-label small fw-semibold">统一分数</label>
+            <input type="number" class="form-control" id="batchScoreInput" placeholder="输入分数" step="0.01" min="0">
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button>
+            <button type="button" class="btn btn-sm btn-warning" onclick="batchSubmit('batch_score')">确认设分</button>
+        </div>
+    </div></div>
+</div>
+
+<!-- 批量评语弹窗 -->
+<div class="modal fade" id="batchCommentModal" tabindex="-1">
+    <div class="modal-dialog modal-sm"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">批量追加评语</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <p class="small text-muted">为当前页面所有提交追加相同评语（已有评语后追加新行）</p>
+            <textarea class="form-control" id="batchCommentText" rows="3" placeholder="输入评语内容"></textarea>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button>
+            <button type="button" class="btn btn-sm btn-info" onclick="batchSubmit('batch_comment')">确认追加</button>
+        </div>
+    </div></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-4 col-md-2">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="fs-4 fw-bold text-stat-primary">{{ submitted_count }}</div>
+            <small class="text-muted">已提交</small>
+        </div>
+    </div>
+    <div class="col-4 col-md-2">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="fs-4 fw-bold text-stat-danger">{{ unsubmitted_count }}</div>
+            <small class="text-muted">未提交</small>
+        </div>
+    </div>
+    <div class="col-4 col-md-2">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="fs-4 fw-bold text-stat-success">{{ graded_count }}</div>
+            <small class="text-muted">已批改</small>
+        </div>
+    </div>
+    <div class="col-4 col-md-2">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="fs-4 fw-bold text-stat-warning">{{ pending_count }}</div>
+            <small class="text-muted">待批改</small>
+        </div>
+    </div>
+    <div class="col-4 col-md-2">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="fs-4 fw-bold text-stat-info">{{ late_count }}</div>
+            <small class="text-muted">迟交</small>
+        </div>
+    </div>
+    <div class="col-4 col-md-2">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="fs-4 fw-bold">{{ assignment.total_score }}</div>
+            <small class="text-muted">满分</small>
+        </div>
+    </div>
+</div>
+
+{% if submissions|length == 0 %}
+<div class="empty-state">
+    <i class="fa-regular fa-hourglass"></i>
+    <h5>暂无提交</h5>
+    <p>等待学生提交作业</p>
+</div>
+{% else %}
+{% for s in submissions %}
+<div class="card shadow-sm mb-3 {% if s.grading_status == 'published' %}border-success{% endif %}">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+        <div>
+            {% if s.file_name %}
+            <input type="checkbox" class="form-check-input me-1 selected-file-check" value="{{ s.id }}">
+            {% endif %}
+            <i class="fa-solid fa-user me-1 text-muted"></i>
+            <a href="{{ url_for('teacher.view_student', student_id=s.student_id) }}" class="text-decoration-none"><strong>{{ s.student_name }}</strong></a>
+            <small class="text-muted ms-1">({{ s.student_username }})</small>
+            <span class="badge bg-light text-dark ms-2">v{{ s.version_no }}</span>
+            {% if s.submission_status == 'returned' %}<span class="badge status-late"><i class="fa-solid fa-rotate-left me-1"></i>已退回</span>{% endif %}
+            {% if s.is_late %}<span class="badge status-late"><i class="fa-solid fa-clock me-1"></i>迟交{% if s.overdue_days > 0 %} {{ s.overdue_days }}天{% endif %}</span>{% endif %}
+        </div>
+        <small class="text-muted">{{ s.submit_time.strftime('%m-%d %H:%M') }}</small>
+    </div>
+    <div class="card-body py-2">
+        <div class="row">
+            <div class="col-md-7">
+                {% if s.text_content %}
+                <div class="content-display content-display-sm">{{ s.text_content }}</div>
+                {% else %}
+                <span class="text-muted small">无文本内容</span>
+                {% endif %}
+                {% if s.file_name %}
+                <p class="mb-0 mt-1 small">
+                    <i class="fa-solid fa-paperclip me-1"></i>{{ s.file_name }}
+                    <a href="{{ url_for('teacher.download_file', filename=s.file_path) }}" class="ms-1 text-decoration-none" title="下载"><i class="fa-solid fa-download"></i></a>
+                    {% set ext = s.file_name.split('.')[-1]|lower if s.file_name and '.' in s.file_name else '' %}
+                    {% if ext in ['pdf'] %}
+                    <a href="{{ url_for('teacher.download_file', filename=s.file_path) }}" class="ms-1 text-decoration-none" target="_blank" title="预览"><i class="fa-solid fa-eye"></i></a>
+                    {% elif ext in ['jpg','jpeg','png','gif','webp','bmp'] %}
+                    <a href="{{ url_for('teacher.download_file', filename=s.file_path) }}" class="ms-1 text-decoration-none" target="_blank" title="预览图片"><i class="fa-solid fa-image"></i></a>
+                    {% endif %}
+                </p>
+                {% endif %}
+                {% if s.submit_note %}<p class="mb-0 small text-muted"><i class="fa-solid fa-note-sticky me-1"></i>{{ s.submit_note }}</p>{% endif %}
+            </div>
+            <div class="col-md-5 border-start">
+                <form method="POST" class="ps-2 grading-form">
+                    <input type="hidden" name="submission_id" value="{{ s.id }}">
+                    <input type="hidden" name="submission_ids" value="{{ s.id }}">
+                    <div class="row g-1 mb-1">
+                        <div class="col-8">
+                            <div class="input-group input-group-sm">
+                                <input type="number" class="form-control score-input" name="score_{{ s.id }}" step="0.01"
+                                    min="0" max="{{ assignment.total_score }}"
+                                    value="{{ s.score if s.score is not none else '' }}"
+                                    placeholder="分数">
+                                <span class="input-group-text text-muted small">/{{ assignment.total_score }}</span>
+                                <button type="button" class="btn btn-outline-success btn-sm" onclick="this.parentElement.querySelector('.score-input').value='{{ assignment.total_score }}'" title="满分"><i class="fa-solid fa-star"></i></button>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <button type="submit" name="action" value="save" class="btn btn-outline-secondary btn-sm w-100">草稿</button>
+                        </div>
+                    </div>
+                    <div class="input-group input-group-sm mb-1">
+                        <textarea class="form-control form-control-sm" name="comment_{{ s.id }}" rows="2" placeholder="评语...">{{ s.comment }}</textarea>
+                        <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" title="评语模板" style="border-left:0"></button>
+                        <ul class="dropdown-menu dropdown-menu-end small" id="templateMenu{{ s.id }}">
+                            <li><h6 class="dropdown-header">评语模板</h6></li>
+                        </ul>
+                    </div>
+                    <div class="d-flex gap-1">
+                        <button type="submit" name="action" value="publish" class="btn btn-success btn-sm flex-grow-1"><i class="fa-solid fa-check me-1"></i>发布</button>
+                        <button type="submit" name="action" value="return" class="btn btn-outline-warning btn-sm" onclick="event.preventDefault();showConfirm('退回作业','确认退回该作业？学生需重新提交',()=>{var f=this.closest('form');var btn=document.createElement('input');btn.type='hidden';btn.name='action';btn.value='return';f.appendChild(btn);f.submit()})"><i class="fa-solid fa-rotate-left"></i></button>
+                    </div>
+                    {% if s.grading_status %}
+                    <div class="mt-1">
+                        <span class="badge {{ 'status-graded' if s.grading_status == 'published' else 'bg-warning text-dark' }}">
+                            {{ '已发布' if s.grading_status == 'published' else '草稿' }}
+                        </span>
+                    </div>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% if total_pages > 1 %}
+<div class="d-flex justify-content-between align-items-center mt-3">
+    <small class="text-muted">共 {{ total }} 份提交，第 {{ page }}/{{ total_pages }} 页</small>
+    <nav>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {{ 'disabled' if page <= 1 }}"><a class="page-link" href="?page={{ page-1 }}">&laquo;</a></li>
+            {% for p in range(1, total_pages+1) %}
+            {% if p == page %}
+            <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+            {% elif p <= 3 or p > total_pages-3 or (p >= page-1 and p <= page+1) %}
+            <li class="page-item"><a class="page-link" href="?page={{ p }}">{{ p }}</a></li>
+            {% elif p == 4 or p == total_pages-3 %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+            {% endfor %}
+            <li class="page-item {{ 'disabled' if page >= total_pages }}"><a class="page-link" href="?page={{ page+1 }}">&raquo;</a></li>
+        </ul>
+    </nav>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function batchSubmit(action) {
+    var form = document.getElementById('batchGradeForm');
+    // 清除上次的隐藏字段
+    while (form.children.length > 1) { form.removeChild(form.lastChild); }
+    document.getElementById('batchAction').value = action;
+
+    // 批量设分：从弹窗读取分数，收集所有有分数输入框的提交
+    if (action === 'batch_score') {
+        var batchScore = document.getElementById('batchScoreInput').value.trim();
+        if (!batchScore) { showToast('请输入分数', 'warning'); return; }
+        var batchScoreInput = document.createElement('input');
+        batchScoreInput.type = 'hidden'; batchScoreInput.name = 'batch_score'; batchScoreInput.value = batchScore;
+        form.appendChild(batchScoreInput);
+    }
+
+    // 批量评语：从弹窗读取评语
+    if (action === 'batch_comment') {
+        var batchComment = document.getElementById('batchCommentText').value.trim();
+        if (!batchComment) { showToast('请输入评语', 'warning'); return; }
+        var batchCommentInput = document.createElement('input');
+        batchCommentInput.type = 'hidden'; batchCommentInput.name = 'batch_comment'; batchCommentInput.value = batchComment;
+        form.appendChild(batchCommentInput);
+    }
+
+    var gradingForms = document.querySelectorAll('.grading-form');
+    gradingForms.forEach(function(f) {
+        var sid = f.querySelector('input[name="submission_id"]').value;
+        var scoreEl = f.querySelector('input[name^="score_"]');
+        var commentEl = f.querySelector('textarea[name^="comment_"]');
+
+        // batch_return: 收集所有提交（不管有没有分数）
+        if (action === 'batch_return') {
+            var hiddenSidR = document.createElement('input');
+            hiddenSidR.type = 'hidden'; hiddenSidR.name = 'submission_ids'; hiddenSidR.value = sid;
+            form.appendChild(hiddenSidR);
+            return;
+        }
+
+        // batch_score / batch_comment: 收集所有提交（不管有没有分数）
+        if (action === 'batch_score' || action === 'batch_comment') {
+            var hiddenSidB = document.createElement('input');
+            hiddenSidB.type = 'hidden'; hiddenSidB.name = 'submission_ids'; hiddenSidB.value = sid;
+            form.appendChild(hiddenSidB);
+            if (scoreEl && scoreEl.value.trim() !== '') {
+                var hs = document.createElement('input');
+                hs.type = 'hidden'; hs.name = 'score_' + sid; hs.value = scoreEl.value;
+                form.appendChild(hs);
+            }
+            if (commentEl) {
+                var hc = document.createElement('input');
+                hc.type = 'hidden'; hc.name = 'comment_' + sid; hc.value = commentEl.value;
+                form.appendChild(hc);
+            }
+            return;
+        }
+
+        // save_all / publish_all: 只收集有分数的提交
+        if (scoreEl && scoreEl.value.trim() !== '') {
+            var hiddenSid = document.createElement('input');
+            hiddenSid.type = 'hidden'; hiddenSid.name = 'submission_ids'; hiddenSid.value = sid;
+            form.appendChild(hiddenSid);
+            var hiddenScore = document.createElement('input');
+            hiddenScore.type = 'hidden'; hiddenScore.name = 'score_' + sid; hiddenScore.value = scoreEl.value;
+            form.appendChild(hiddenScore);
+            if (commentEl) {
+                var hiddenComment = document.createElement('input');
+                hiddenComment.type = 'hidden'; hiddenComment.name = 'comment_' + sid; hiddenComment.value = commentEl.value;
+                form.appendChild(hiddenComment);
+            }
+        }
+    });
+    form.submit();
+}
+
+function submitSelectedDownload() {
+    var ids = [];
+    document.querySelectorAll('.selected-file-check:checked').forEach(function(cb) { ids.push(cb.value); });
+    if (ids.length === 0) { showToast('请先勾选要下载的文件', 'warning'); return; }
+    document.getElementById('selectedIdsField').value = ids.join(',');
+    document.getElementById('selectedDownloadForm').submit();
+}
+
+// 加载评语模板
+fetch('/teacher/comment-templates-list')
+    .then(function(r) { return r.json(); })
+    .then(function(templates) {
+        if (!templates.length) return;
+        document.querySelectorAll('[id^="templateMenu"]').forEach(function(menu) {
+            var sid = menu.id.replace('templateMenu', '');
+            templates.forEach(function(t) {
+                var item = document.createElement('li');
+                var link = document.createElement('a');
+                link.className = 'dropdown-item';
+                link.href = '#';
+                link.textContent = t.title;
+                link.title = t.content;
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    var ta = document.querySelector('textarea[name="comment_' + sid + '"]');
+                    if (ta) { ta.value = (ta.value ? ta.value + '\n' : '') + t.content; }
+                });
+                item.appendChild(link);
+                menu.appendChild(item);
+            });
+        });
+    });
+</script>
+{% endblock %}

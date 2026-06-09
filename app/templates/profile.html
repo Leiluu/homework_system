@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}个人中心{% endblock %}
+{% block content %}
+
+<div class="profile-page" style="max-width:640px;margin:0 auto">
+
+<!-- 头像区 -->
+<div class="text-center mb-4">
+    <div class="profile-avatar mx-auto mb-3">
+        {{ session.real_name[0] if session.real_name else '?' }}
+    </div>
+    <h2 style="font-weight:700;letter-spacing:-0.02em;margin-bottom:0">{{ user.real_name }}</h2>
+    <p class="text-muted mb-1">@{{ user.username }} · {{ {'student':'学生','teacher':'教师','admin':'管理员'}.get(user.role, user.role) }}</p>
+    {% if user.role == 'student' and user.student_class %}
+    <span class="badge bg-light text-dark fw-normal px-2 py-1">{{ user.student_class.class_name }} · {{ user.student_class.major }}</span>
+    {% endif %}
+</div>
+
+<!-- 信息卡片 -->
+<div class="card border-0 shadow-sm mb-3 profile-card">
+    <div class="card-body p-4">
+        <h6 class="text-muted profile-section-title mb-3">个人信息</h6>
+        <form method="POST">
+            <input type="hidden" name="action" value="update_info">
+            <div class="mb-3">
+                <label class="form-label small text-muted fw-semibold mb-1">姓名</label>
+                <input type="text" class="form-control input-underline" name="real_name" value="{{ user.real_name }}" placeholder="输入姓名">
+            </div>
+            <div class="mb-3">
+                <label class="form-label small text-muted fw-semibold mb-1">学号 / 工号</label>
+                <input type="text" class="form-control input-readonly px-2" value="{{ user.username }}" disabled>
+                <div class="form-text small">账号不可自行修改，如需变更请联系管理员</div>
+            </div>
+            {% if user.role == 'student' and user.student_class %}
+            <div class="mb-3">
+                <label class="form-label small text-muted fw-semibold mb-1">学校 / 院系</label>
+                <input type="text" class="form-control input-readonly px-2" value="{{ user.student_class.class_name }} · {{ user.student_class.major }} · {{ user.student_class.grade_year }}级" disabled>
+            </div>
+            {% endif %}
+            <div class="mb-3">
+                <label class="form-label small text-muted fw-semibold mb-1">邮箱</label>
+                <input type="email" class="form-control input-underline" name="email" value="{{ user.email or '' }}" placeholder="未设置">
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm px-4"><i class="fa-solid fa-check me-1"></i>保存修改</button>
+        </form>
+    </div>
+</div>
+
+<!-- 密码卡片 -->
+<div class="card border-0 shadow-sm mb-4 profile-card">
+    <div class="card-body p-4">
+        <h6 class="text-muted profile-section-title mb-3">账号安全</h6>
+        <form method="POST">
+            <input type="hidden" name="action" value="change_password">
+            <div class="row g-3">
+                <div class="col-sm-4">
+                    <label class="form-label small text-muted fw-semibold mb-1">当前密码</label>
+                    <input type="password" class="form-control form-control-sm rounded-2" name="old_password" placeholder="输入当前密码" required>
+                </div>
+                <div class="col-sm-4">
+                    <label class="form-label small text-muted fw-semibold mb-1">新密码</label>
+                    <input type="password" class="form-control form-control-sm rounded-2" name="new_password" placeholder="至少6位字符" required minlength="6">
+                </div>
+                <div class="col-sm-4">
+                    <label class="form-label small text-muted fw-semibold mb-1">确认密码</label>
+                    <input type="password" class="form-control form-control-sm rounded-2" name="confirm_password" id="confirmPassword" placeholder="再次输入" required>
+                    <div class="invalid-feedback" id="passwordMatchFeedback" style="font-size:.7rem"></div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-outline-secondary btn-sm px-4 mt-3" id="changePasswordBtn"><i class="fa-solid fa-key me-1"></i>修改密码</button>
+        </form>
+    </div>
+</div>
+
+<!-- 底部信息 -->
+<div class="text-center text-muted pb-4" style="font-size:.75rem">
+    <p class="mb-1">注册于 {{ user.created_at.strftime('%Y-%m-%d') if user.created_at else '-' }}</p>
+    <p>上次登录 {{ user.last_login_at.strftime('%Y-%m-%d %H:%M') if user.last_login_at else '-' }}</p>
+</div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    var newPwd = document.querySelector('input[name="new_password"]');
+    var confirmPwd = document.getElementById('confirmPassword');
+    var feedback = document.getElementById('passwordMatchFeedback');
+    var btn = document.getElementById('changePasswordBtn');
+
+    function checkMatch() {
+        var np = newPwd.value;
+        var cp = confirmPwd.value;
+        if (cp && np !== cp) {
+            confirmPwd.classList.add('is-invalid');
+            feedback.textContent = '两次密码不一致';
+            btn.disabled = true;
+        } else if (cp && np === cp) {
+            confirmPwd.classList.remove('is-invalid');
+            feedback.textContent = '';
+            btn.disabled = false;
+        } else {
+            confirmPwd.classList.remove('is-invalid');
+            feedback.textContent = '';
+            btn.disabled = false;
+        }
+    }
+
+    if (newPwd && confirmPwd) {
+        newPwd.addEventListener('input', checkMatch);
+        confirmPwd.addEventListener('input', checkMatch);
+    }
+})();
+</script>
+{% endblock %}

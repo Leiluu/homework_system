@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}班级管理{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.dashboard') }}">工作台</a></li>
+        <li class="breadcrumb-item active">班级管理</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0"><i class="fa-solid fa-layer-group me-2"></i>班级管理</h4>
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addClassModal"><i class="fa-solid fa-plus me-1"></i>添加班级</button>
+</div>
+
+<!-- 添加弹窗 -->
+<div class="modal fade" id="addClassModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title"><i class="fa-solid fa-plus me-1"></i>添加班级</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="POST" action="{{ url_for('teacher.add_class') }}">
+        <div class="modal-body">
+            <div class="mb-2"><label class="form-label small fw-semibold">班级编号</label><input class="form-control form-control-sm" name="class_code" placeholder="如：CS2024A" required></div>
+            <div class="mb-2"><label class="form-label small fw-semibold">班级名称</label><input class="form-control form-control-sm" name="class_name" placeholder="如：计算机2024A班" required></div>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label small fw-semibold">年级</label><input class="form-control form-control-sm" name="grade_year" type="number" value="{{ now.year if now else 2026 }}"></div>
+                <div class="col-6"><label class="form-label small fw-semibold">专业</label><input class="form-control form-control-sm" name="major" placeholder="如：计算机科学与技术"></div>
+            </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button><button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-check me-1"></i>添加</button></div>
+        </form>
+    </div></div>
+</div>
+
+{% if classes|length == 0 %}
+<div class="empty-state">
+    <i class="fa-solid fa-school"></i>
+    <h5>暂无班级</h5>
+    <p>创建你的第一个班级吧</p>
+</div>
+{% else %}
+{% for cls in classes %}
+<div class="card shadow-sm mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+        <div class="d-flex align-items-center gap-2">
+            <strong>{{ cls.class_name }}</strong>
+            <code class="small">{{ cls.class_code }}</code>
+            <span class="badge bg-light text-dark">{{ cls.grade_year }}级</span>
+            {% if cls.major %}<span class="text-muted small">{{ cls.major }}</span>{% endif %}
+        </div>
+        <div class="d-flex gap-1">
+            <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editClass{{ cls.id }}" title="编辑"><i class="fa-solid fa-pen"></i></button>
+        </div>
+    </div>
+    <div class="card-body py-2">
+        <small class="text-muted fw-semibold">关联我的课程：</small>
+        <div class="d-flex flex-wrap gap-1 mt-1">
+            {% for course in my_courses %}
+            {% set linked = course.id in links.get(cls.id, []) %}
+            <form method="POST" action="{{ url_for('teacher.link_class_course') }}" style="display:inline">
+                <input type="hidden" name="class_id" value="{{ cls.id }}">
+                <input type="hidden" name="course_id" value="{{ course.id }}">
+                <input type="hidden" name="action" value="{{ 'remove' if linked else 'add' }}">
+                <button type="submit" class="btn btn-sm {{ 'btn-primary' if linked else 'btn-outline-secondary' }} rounded-pill">
+                    {{ course.course_name }}
+                    <i class="fa-solid {{ 'fa-check' if linked else 'fa-plus' }} ms-1"></i>
+                </button>
+            </form>
+            {% endfor %}
+            {% if my_courses|length == 0 %}
+            <span class="text-muted small">暂无课程</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 编辑弹窗 -->
+<div class="modal fade" id="editClass{{ cls.id }}" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">编辑班级</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="POST" action="{{ url_for('teacher.edit_class', class_id=cls.id) }}">
+        <div class="modal-body">
+            <div class="mb-2"><label class="form-label small">班级名称</label><input class="form-control form-control-sm" name="class_name" value="{{ cls.class_name }}" required></div>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label small">年级</label><input class="form-control form-control-sm" name="grade_year" type="number" value="{{ cls.grade_year }}"></div>
+                <div class="col-6"><label class="form-label small">专业</label><input class="form-control form-control-sm" name="major" value="{{ cls.major }}"></div>
+            </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button><button type="submit" class="btn btn-sm btn-primary">保存</button></div>
+        </form>
+    </div></div>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

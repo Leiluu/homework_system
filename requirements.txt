@@ -1,0 +1,3 @@
+flask3.0.0
+flask-sqlalchemy3.1.0
+pymysql1.1.0

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ student.real_name }} - 学习记录{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ url_for('teacher.dashboard') }}">工作台</a></li><li class="breadcrumb-item active">{{ student.real_name }}</li></ol></nav>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h3 class="fw-bold"><i class="fa-solid fa-user-graduate me-2"></i>{{ student.real_name }}</h3>
+        <p class="text-muted mb-0">账号：{{ student.username }} &middot; 邮箱：{{ student.email or '-' }}</p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        {% set graded = submissions|selectattr('score', 'not none')|list %}
+        <div class="fs-3 fw-bold" style="color:var(--primary)">
+            {{ graded|length }} / {{ submissions|length }}
+            <small class="text-muted fs-6">份已批改</small>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header"><h6 class="mb-0 fw-semibold"><i class="fa-solid fa-clock-rotate-left me-1"></i>提交记录</h6></div>
+    <div class="card-body p-0">
+        {% if submissions|length == 0 %}
+        <div class="empty-state"><i class="fa-solid fa-inbox"></i><p>该学生暂无提交记录</p></div>
+        {% else %}
+        <table class="table table-hover mb-0">
+            <thead><tr><th>作业</th><th>课程</th><th>截止</th><th>提交时间</th><th>状态</th><th>得分/满分</th></tr></thead>
+            <tbody>
+                {% for s in submissions %}
+                <tr>
+                    <td><strong>{{ s.assignment_title }}</strong> <span class="badge bg-light text-dark">v{{ s.version_no }}</span></td>
+                    <td class="text-muted">{{ s.course_name }}</td>
+                    <td class="small">{{ s.deadline.strftime('%m-%d %H:%M') }}</td>
+                    <td class="small">{{ s.submit_time.strftime('%m-%d %H:%M') }}</td>
+                    <td>
+                        {% if s.score is not none %}
+                        <span class="badge status-graded"><i class="fa-solid fa-check me-1"></i>已批改</span>
+                        {% elif s.is_late %}
+                        <span class="badge status-late"><i class="fa-solid fa-clock me-1"></i>迟交</span>
+                        {% else %}
+                        <span class="badge status-submitted"><i class="fa-regular fa-paper-plane me-1"></i>已提交</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if s.score is not none %}
+                        <strong class="text-{{ 'success' if s.score >= s.total_score * 0.6 else 'danger' }}">{{ s.score }}</strong>
+                        <small class="text-muted">/{{ s.total_score }}</small>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

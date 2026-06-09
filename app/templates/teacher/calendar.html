@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}教学日历{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.dashboard') }}">工作台</a></li>
+        <li class="breadcrumb-item active">教学日历</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-0"><i class="fa-regular fa-calendar-days me-2"></i>教学日历</h4>
+        <small class="text-muted">共 {{ events|length }} 项作业截止安排</small>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-outline-secondary btn-sm" id="prevMonth"><i class="fa-solid fa-chevron-left"></i></button>
+        <span class="fw-bold" id="monthLabel" style="min-width:140px;text-align:center;font-size:1.1rem"></span>
+        <button class="btn btn-outline-secondary btn-sm" id="nextMonth"><i class="fa-solid fa-chevron-right"></i></button>
+        <button class="btn btn-outline-primary btn-sm ms-2" id="todayBtn"><i class="fa-solid fa-calendar-check me-1"></i>今天</button>
+    </div>
+</div>
+
+<!-- 颜色图例 -->
+<div class="d-flex flex-wrap gap-3 mb-3 small" id="legend"></div>
+
+<!-- 日历主体 -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body p-0">
+        <div class="row g-0 text-center fw-semibold small py-3 border-bottom" style="background:#f8fafc">
+            <div class="col text-danger">周日</div>
+            <div class="col">周一</div>
+            <div class="col">周二</div>
+            <div class="col">周三</div>
+            <div class="col">周四</div>
+            <div class="col">周五</div>
+            <div class="col text-primary">周六</div>
+        </div>
+        <div id="calendarGrid" class="row g-0"></div>
+    </div>
+</div>
+
+<!-- 截止日期列表 -->
+<div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-semibold"><i class="fa-solid fa-list-check me-1"></i>全部作业截止日期</h6>
+        <small class="text-muted" id="listCount"></small>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>作业标题</th>
+                        <th>课程</th>
+                        <th>截止时间</th>
+                        <th>满分</th>
+                        <th>状态</th>
+                        <th style="width:80px">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="allEventsList"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .calendar-cell {
+        flex: 0 0 calc(100% / 7);
+        max-width: calc(100% / 7);
+        min-height: 100px;
+        height: auto;
+        padding: 6px 8px;
+        border: 1px solid #eef0f2;
+        transition: background .15s;
+        cursor: default;
+        overflow: hidden;
+    }
+    .calendar-cell:hover { background: #f8faff !important; }
+    .calendar-cell.muted { background: #f9fafb; color: #adb5bd; }
+    .calendar-cell.muted:hover { background: #f3f4f6 !important; }
+    .calendar-cell.today {
+        background: #eff6ff;
+        box-shadow: inset 0 2px 0 var(--primary);
+    }
+    .calendar-cell .day-num {
+        display: inline-block;
+        width: 26px;
+        height: 26px;
+        line-height: 26px;
+        text-align: center;
+        border-radius: 50%;
+        font-weight: 600;
+        font-size: 0.85rem;
+        margin-bottom: 4px;
+    }
+    .calendar-cell.today .day-num {
+        background: var(--primary);
+        color: #fff;
+    }
+    .calendar-cell .event-dot {
+        display: block;
+        font-size: 0.7rem;
+        line-height: 1.4;
+        padding: 2px 6px;
+        border-radius: 4px;
+        margin-bottom: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-decoration: none;
+        transition: opacity .15s;
+    }
+    .calendar-cell .event-dot:hover { opacity: 0.8; }
+    .calendar-cell .event-more {
+        font-size: 0.65rem;
+        color: #6b7280;
+        cursor: pointer;
+    }
+    .legend-dot {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        vertical-align: middle;
+        margin-right: 2px;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    var events = {{ events | tojson }};
+
+    // 为每门课程分配颜色
+    var courseColors = {};
+    var palette = ['#4f8ef7','#28c76f','#ff9f43','#ea5455','#00cfe8','#7367f0','#ff6b6b',
+                   '#20a0ff','#45b854','#f5a623','#d0021b','#4a90d9','#7ed321','#bd10e0'];
+    var colorIdx = 0;
+    events.forEach(function(e) {
+        if (!courseColors[e.course]) {
+            courseColors[e.course] = palette[colorIdx % palette.length];
+            colorIdx++;
+        }
+    });
+
+    // 渲染图例
+    var legendHtml = '';
+    for (var course in courseColors) {
+        legendHtml += '<span><span class="legend-dot" style="background:' + courseColors[course] + '"></span> ' + course + '</span>';
+    }
+    document.getElementById('legend').innerHTML = legendHtml || '<span class="text-muted">暂无课程</span>';
+
+    var eventMap = {};
+    events.forEach(function(e) {
+        var d = e.deadline.slice(0, 10);
+        if (!eventMap[d]) eventMap[d] = [];
+        eventMap[d].push(e);
+    });
+
+    var now = new Date();
+    var currentYear = now.getFullYear();
+    var currentMonth = now.getMonth();
+    var todayStr = now.toISOString().slice(0, 10);
+
+    var monthLabel = document.getElementById('monthLabel');
+    var grid = document.getElementById('calendarGrid');
+    var allList = document.getElementById('allEventsList');
+    var listCount = document.getElementById('listCount');
+
+    function renderCalendar(year, month) {
+        monthLabel.textContent = year + '年 ' + (month + 1) + '月';
+
+        var firstDay = new Date(year, month, 1).getDay();
+        var daysInMonth = new Date(year, month + 1, 0).getDate();
+        var daysInPrevMonth = new Date(year, month, 0).getDate();
+
+        var html = '';
+        var dayCount = 0;
+
+        for (var i = firstDay - 1; i >= 0; i--) {
+            var d = daysInPrevMonth - i;
+            var prevMonth = month === 0 ? 11 : month - 1;
+            var prevYear = month === 0 ? year - 1 : year;
+            var dateStr = prevYear + '-' + String(prevMonth + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+            html += renderDay(d, dateStr, true);
+            dayCount++;
+        }
+
+        for (var d = 1; d <= daysInMonth; d++) {
+            var dateStr = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+            html += renderDay(d, dateStr, false);
+            dayCount++;
+        }
+
+        var remaining = 42 - dayCount;
+        for (var d = 1; d <= remaining; d++) {
+            var nextMonth = month === 11 ? 0 : month + 1;
+            var nextYear = month === 11 ? year + 1 : year;
+            var dateStr = nextYear + '-' + String(nextMonth + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+            html += renderDay(d, dateStr, true);
+        }
+
+        grid.innerHTML = html;
+        renderAllList();
+    }
+
+    function renderDay(day, dateStr, isMuted) {
+        var isToday = dateStr === todayStr;
+        var dayEvents = eventMap[dateStr] || [];
+        var cellClass = 'col calendar-cell';
+        if (isMuted) cellClass += ' muted';
+        if (isToday) cellClass += ' today';
+
+        var maxShow = 3;
+        var badges = '';
+        dayEvents.slice(0, maxShow).forEach(function(ev) {
+            var color = courseColors[ev.course] || '#6b7280';
+            badges += '<a href="/teacher/grade/' + ev.id +
+                '" class="event-dot" style="background:' + color + ';color:#fff" title="' +
+                ev.course + ': ' + ev.title + '&#10;截止: ' + new Date(ev.deadline).toLocaleString('zh-CN') + '">' +
+                ev.title + '</a>';
+        });
+
+        var moreHtml = '';
+        if (dayEvents.length > maxShow) {
+            moreHtml = '<span class="event-more">+ ' + (dayEvents.length - maxShow) + ' 项</span>';
+        }
+
+        return '<div class="' + cellClass + '">' +
+            '<span class="day-num">' + day + '</span>' + badges + moreHtml + '</div>';
+    }
+
+    function renderAllList() {
+        var sorted = events.slice().sort(function(a, b) { return a.deadline.localeCompare(b.deadline); });
+        listCount.textContent = '共 ' + sorted.length + ' 项';
+        var html = '';
+        sorted.forEach(function(e) {
+            var dl = new Date(e.deadline);
+            var past = dl < now;
+            var statusBadge = past
+                ? '<span class="badge status-overdue">已截止</span>'
+                : '<span class="badge status-submitted">进行中</span>';
+            html += '<tr class="' + (past ? 'text-muted' : '') + '">' +
+                '<td><a href="/teacher/grade/' + e.id + '"><strong>' + e.title + '</strong></a></td>' +
+                '<td>' + e.course + '</td>' +
+                '<td class="small">' + dl.toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',weekday:'short'}) + '</td>' +
+                '<td>' + e.total_score + '</td>' +
+                '<td>' + statusBadge + '</td>' +
+                '<td><a href="/teacher/grade/' + e.id + '" class="btn btn-outline-secondary btn-sm">批改</a></td></tr>';
+        });
+        if (!html) html = '<tr><td colspan="6" class="text-center text-muted py-4">暂无作业安排</td></tr>';
+        allList.innerHTML = html;
+    }
+
+    document.getElementById('prevMonth').addEventListener('click', function() {
+        currentMonth--;
+        if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+        renderCalendar(currentYear, currentMonth);
+    });
+    document.getElementById('nextMonth').addEventListener('click', function() {
+        currentMonth++;
+        if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+        renderCalendar(currentYear, currentMonth);
+    });
+    document.getElementById('todayBtn').addEventListener('click', function() {
+        currentYear = now.getFullYear();
+        currentMonth = now.getMonth();
+        renderCalendar(currentYear, currentMonth);
+    });
+
+    renderCalendar(currentYear, currentMonth);
+})();
+</script>
+{% endblock %}

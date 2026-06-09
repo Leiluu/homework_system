@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}申诉处理{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.dashboard') }}">工作台</a></li>
+        <li class="breadcrumb-item active">申诉处理</li>
+    </ol>
+</nav>
+
+<h4 class="fw-bold mb-3"><i class="fa-solid fa-gavel me-2"></i>申诉处理</h4>
+
+{% if appeals|length == 0 %}
+<div class="empty-state animate-in">
+    <i class="fa-regular fa-circle-check"></i>
+    <h5>暂无申诉</h5>
+    <p>当学生对成绩有异议时会显示在这里</p>
+</div>
+{% else %}
+<div class="card shadow-sm animate-in">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>学生</th>
+                    <th>作业</th>
+                    <th>得分</th>
+                    <th>申诉理由</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in appeals %}
+                <tr>
+                    <td><strong>{{ a.student.real_name }}</strong></td>
+                    <td>{{ a.submission.assignment.title }}</td>
+                    <td>
+                        {% set g = a.submission.grading.first() %}
+                        {{ g.total_score if g else '-' }}
+                    </td>
+                    <td class="small">{{ a.reason|truncate(100) }}</td>
+                    <td>
+                        {% if a.status == 'pending' %}
+                        <span class="badge bg-warning text-dark">待处理</span>
+                        {% elif a.status == 'accepted' %}
+                        <span class="badge bg-success">已受理</span>
+                        {% elif a.status == 'rejected' %}
+                        <span class="badge bg-danger">已驳回</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if a.status == 'pending' %}
+                        <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#acceptModal{{ a.id }}"><i class="fa-solid fa-check me-1"></i>受理</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#rejectModal{{ a.id }}"><i class="fa-solid fa-xmark me-1"></i>驳回</button>
+
+                        <!-- 受理弹窗 -->
+                        <div class="modal fade" id="acceptModal{{ a.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-sm"><div class="modal-content">
+                                <div class="modal-header"><h6 class="modal-title">受理申诉</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                <form method="POST" action="{{ url_for('teacher.accept_appeal', appeal_id=a.id) }}">
+                                <div class="modal-body">
+                                    <textarea class="form-control form-control-sm" name="response" rows="3" placeholder="给学生的回复（可选）"></textarea>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button>
+                                    <button type="submit" class="btn btn-sm btn-success">确认受理</button>
+                                </div>
+                                </form>
+                            </div></div>
+                        </div>
+
+                        <!-- 驳回弹窗 -->
+                        <div class="modal fade" id="rejectModal{{ a.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-sm"><div class="modal-content">
+                                <div class="modal-header"><h6 class="modal-title">驳回申诉</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                <form method="POST" action="{{ url_for('teacher.reject_appeal', appeal_id=a.id) }}">
+                                <div class="modal-body">
+                                    <textarea class="form-control form-control-sm" name="response" rows="3" placeholder="驳回理由" required></textarea>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button>
+                                    <button type="submit" class="btn btn-sm btn-danger">确认驳回</button>
+                                </div>
+                                </form>
+                            </div></div>
+                        </div>
+                        {% else %}
+                        <small class="text-muted">{{ a.response or '已处理' }}</small>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

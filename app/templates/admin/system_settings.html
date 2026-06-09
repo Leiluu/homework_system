@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}系统设置{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('admin.overview') }}">管理</a></li>
+        <li class="breadcrumb-item active">系统设置</li>
+    </ol>
+</nav>
+
+<h5 class="fw-bold mb-3"><i class="fa-solid fa-sliders me-2"></i>系统设置</h5>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('admin.save_settings') }}">
+            <div class="row g-3">
+                {% set fields = [
+                    ('site_name', '站点名称', '作业管理系统', '系统顶部标题'),
+                    ('max_file_size', '上传文件大小限制 (MB)', '10', '学生提交作业附件的最大大小'),
+                    ('allowed_file_types', '允许的文件类型', '.pdf,.doc,.docx,.jpg,.png,.zip,.rar,.txt', '逗号分隔'),
+                    ('late_submit_grace', '迟交宽限期 (小时)', '0', '超过截止时间多少小时内仍可提交，0为禁止'),
+                    ('announcement_per_page', '公告每页条数', '10', '公告列表分页大小'),
+                    ('submission_per_page', '作业列表每页条数', '10', '学生/教师作业列表分页大小'),
+                    ('auto_close_assignment', '自动关闭作业', '1', '截止时间过后自动关闭作业(1=是 0=否)'),
+                    ('notify_remind_hours', '催交提醒提前时间 (小时)', '24', '截止前多少小时自动发送提醒'),
+                    ('allow_self_enrollment', '允许学生自主选课', '1', '1=允许学生自主申请加入课程, 0=禁止'),
+                ] %}
+                {% for key, label, default_val, desc in fields %}
+                {% set found = configs | selectattr('config_key', 'equalto', key) | list %}
+                {% set cur_val = found[0].config_value if found else default_val %}
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">{{ label }}</label>
+                    <input type="text" class="form-control form-control-sm" name="config_{{ key }}" value="{{ cur_val }}">
+                    <small class="text-muted">{{ desc }}</small>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1"></i>保存设置</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}我的作业{% endblock %}
+
+{% block content %}
+<!-- 欢迎横幅 -->
+<div class="welcome-banner animate-in">
+    <div>
+        <h4>欢迎回来，{{ session.real_name }}</h4>
+        <p>共 <strong>{{ total }}</strong> 项作业，<strong>{{ pending_count }}</strong> 项待提交</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <div class="date-badge">{{ now.strftime('%m-%d %A') if now is defined else '' }}</div>
+        <a href="{{ url_for('student.browse_courses') }}" class="btn btn-light btn-sm" style="font-weight:500">浏览课程</a>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+{% if assignments|length > 0 %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="card stat-card stat-pending animate-in animate-in-delay-1"><div class="card-body text-center">
+        <i class="fa-solid fa-clock stat-icon"></i><div class="stat-value">{{ pending_count }}</div><div class="stat-label">待提交</div>
+    </div></div></div>
+    <div class="col-6 col-xl-3"><div class="card stat-card stat-submitted animate-in animate-in-delay-2"><div class="card-body text-center">
+        <i class="fa-solid fa-paper-plane stat-icon"></i><div class="stat-value">{{ submitted_count }}</div><div class="stat-label">已提交</div>
+    </div></div></div>
+    <div class="col-6 col-xl-3"><div class="card stat-card stat-graded animate-in animate-in-delay-3"><div class="card-body text-center">
+        <i class="fa-solid fa-check-circle stat-icon"></i><div class="stat-value">{{ graded_count }}</div><div class="stat-label">已批改</div>
+    </div></div></div>
+    <div class="col-6 col-xl-3"><div class="card stat-card stat-overdue animate-in animate-in-delay-4"><div class="card-body text-center">
+        <i class="fa-solid fa-circle-exclamation stat-icon"></i><div class="stat-value">{{ overdue_count }}</div><div class="stat-label">已逾期</div>
+    </div></div></div>
+</div>
+{% endif %}
+
+<!-- 主内容区 -->
+<div class="row g-4 mb-3">
+    <div class="col-lg-9">
+        <!-- 筛选栏 -->
+        <div class="card mb-3" style="box-shadow:0 1px 3px rgba(0,0,0,.04)">
+            <div class="card-body py-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <select class="form-select form-select-sm" style="width:auto;min-width:130px" name="course_id" onchange="location.href='?course_id='+this.value{% if filter_status %}+'&status={{ filter_status }}'{% endif %}">
+                        <option value="">全部课程</option>
+                        {% for c in courses %}
+                        <option value="{{ c.id }}" {% if filter_course == c.id %}selected{% endif %}>{{ c.course_name }}</option>
+                        {% endfor %}
+                    </select>
+                    <select class="form-select form-select-sm" style="width:auto;min-width:120px" name="status" onchange="location.href='?status='+this.value{% if filter_course %}+'&course_id={{ filter_course }}'{% endif %}">
+                        <option value="">全部状态</option>
+                        <option value="pending" {% if filter_status == 'pending' %}selected{% endif %}>待提交</option>
+                        <option value="submitted" {% if filter_status == 'submitted' %}selected{% endif %}>已提交</option>
+                        <option value="graded" {% if filter_status == 'graded' %}selected{% endif %}>已批改</option>
+                        <option value="returned" {% if filter_status == 'returned' %}selected{% endif %}>已退回</option>
+                        <option value="overdue" {% if filter_status == 'overdue' %}selected{% endif %}>已逾期</option>
+                        <option value="late" {% if filter_status == 'late' %}selected{% endif %}>迟交</option>
+                    </select>
+                    {% if filter_course or filter_status %}
+                    <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary btn-sm">清除</a>
+                    {% endif %}
+                    <span style="color:var(--text-tertiary);font-size:.8rem" class="ms-auto">共 {{ total }} 项</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 作业列表 -->
+        {% if assignments|length == 0 %}
+        <div class="empty-state animate-in"><i class="fa-regular fa-folder-open"></i><h5 style="font-weight:600">暂无作业</h5><p>你还没有待完成的作业</p></div>
+        {% else %}
+        <div class="table-card">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>作业标题</th>
+                            <th style="width:110px">课程</th>
+                            <th style="width:140px">截止时间</th>
+                            <th style="width:72px">状态</th>
+                            <th style="width:105px">提交时间</th>
+                            <th style="width:75px">成绩</th>
+                            <th style="width:105px">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in assignments %}
+                        {% set row_class = '' %}
+                        {% if a.status == 'overdue' %}{% set row_class = 'table-danger' %}
+                        {% elif a.status == 'pending' and a.urgent %}{% set row_class = 'table-warning' %}
+                        {% endif %}
+                        <tr class="{{ row_class }}">
+                            <td>
+                                <a href="{{ url_for('student.submit', assignment_id=a.id) }}" class="text-decoration-none fw-550 d-block">
+                                    {{ a.title }}
+                                    {% if a.status == 'pending' and a.urgent %}
+                                    <span class="badge bg-danger ms-1" style="font-size:.62rem;font-weight:600">即将截止</span>
+                                    {% endif %}
+                                </a>
+                                <small style="color:var(--text-tertiary);font-size:.75rem">满分 {{ a.total_score }} 分</small>
+                            </td>
+                            <td><span class="badge" style="background:var(--fill-secondary);color:var(--text-secondary);font-weight:500">{{ a.course_name }}</span></td>
+                            <td>
+                                {% if a.status == 'overdue' and a.overdue_days > 0 %}
+                                <span class="text-danger fw-550 d-block" style="font-size:.75rem">已逾期 {{ a.overdue_days }} 天</span>
+                                {% endif %}
+                                <span class="countdown-timer" data-deadline="{{ a.deadline.isoformat() }}" style="font-size:.8rem"></span>
+                            </td>
+                            <td>
+                                {% if a.status == 'pending' %}
+                                <span class="badge status-pending">待提交</span>
+                                {% elif a.status == 'submitted' %}
+                                <span class="badge status-submitted">已提交</span>
+                                {% elif a.status == 'late' %}
+                                <span class="badge status-late">迟交</span>
+                                {% elif a.status == 'graded' %}
+                                <span class="badge status-graded">已批改</span>
+                                {% elif a.status == 'returned' %}
+                                <span class="badge status-overdue">已退回</span>
+                                {% elif a.status == 'overdue' %}
+                                <span class="badge status-overdue">已逾期</span>
+                                {% endif %}
+                            </td>
+                            <td style="font-size:.8rem;color:var(--text-secondary)">{{ a.submit_time.strftime('%m-%d %H:%M') if a.submit_time else '-' }}</td>
+                            <td>
+                                {% if a.score is not none %}
+                                <span class="fw-bold {{ 'text-success' if a.score >= a.total_score * 0.6 else 'text-danger' }}" style="font-size:.9rem">{{ a.score }}</span>
+                                <small style="color:var(--text-tertiary)">/{{ a.total_score }}</small>
+                                {% else %}
+                                <span style="color:var(--text-tertiary)">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-nowrap">
+                                {% if a.status in ['graded', 'submitted', 'late'] %}
+                                <a href="{{ url_for('student.submit', assignment_id=a.id) }}" class="btn btn-outline-secondary btn-sm">查看</a>
+                                {% elif a.status == 'returned' %}
+                                <a href="{{ url_for('student.submit', assignment_id=a.id) }}" class="btn btn-warning btn-sm" style="color:#fff;font-weight:500">重交</a>
+                                {% elif a.status == 'overdue' %}
+                                <span style="color:var(--text-tertiary);font-size:.8rem">已截止</span>
+                                {% else %}
+                                <a href="{{ url_for('student.submit', assignment_id=a.id) }}" class="btn btn-primary btn-sm">提交</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% if total_pages > 1 %}
+        <div class="d-flex justify-content-between align-items-center mt-4">
+            <small style="color:var(--text-tertiary)">第 {{ page }}/{{ total_pages }} 页</small>
+            <nav><ul class="pagination pagination-sm mb-0">
+                <li class="page-item {{ 'disabled' if page <= 1 }}"><a class="page-link" href="?page={{ page-1 }}{% if filter_course %}&course_id={{ filter_course }}{% endif %}{% if filter_status %}&status={{ filter_status }}{% endif %}">&laquo;</a></li>
+                {% for p in range(1, total_pages+1) %}
+                {% if p == page %}<li class="page-item active"><span class="page-link">{{ p }}</span></li>
+                {% elif p <= 3 or p > total_pages-3 or (p >= page-1 and p <= page+1) %}<li class="page-item"><a class="page-link" href="?page={{ p }}{% if filter_course %}&course_id={{ filter_course }}{% endif %}{% if filter_status %}&status={{ filter_status }}{% endif %}">{{ p }}</a></li>
+                {% elif p == 4 or p == total_pages-3 %}<li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+                {% endfor %}
+                <li class="page-item {{ 'disabled' if page >= total_pages }}"><a class="page-link" href="?page={{ page+1 }}{% if filter_course %}&course_id={{ filter_course }}{% endif %}{% if filter_status %}&status={{ filter_status }}{% endif %}">&raquo;</a></li>
+            </ul></nav>
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+
+    <!-- 右侧边栏 -->
+    <div class="col-lg-3">
+        {% if recent_scores|length > 1 %}
+        <div class="card mb-4 animate-in" style="box-shadow:0 1px 3px rgba(0,0,0,.04)">
+            <div class="card-header py-2"><h6 class="mb-0 fw-550" style="font-size:.82rem">最近成绩</h6></div>
+            <div class="card-body py-3"><canvas id="scoreTrendChart" height="140"></canvas></div>
+        </div>
+        {% endif %}
+
+        {% if peer_review_count > 0 %}
+        <div class="alert alert-info py-2 mb-4 animate-in" style="font-size:.8rem">
+            <strong>{{ peer_review_count }}</strong> 份互评待完成
+            <a href="{{ url_for('student.peer_reviews') }}" class="alert-link ms-1">去看看</a>
+        </div>
+        {% endif %}
+
+        {% if announcements %}
+        <div class="animate-in">
+            <h6 class="mb-2" style="font-size:.75rem;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.8px;font-weight:600">最新公告</h6>
+            {% for ann in announcements[:3] %}
+            <div class="announcement-item {{ 'pinned' if ann.is_pinned }} py-2 px-3 mb-2" style="font-size:.8rem">
+                <div class="d-flex justify-content-between">
+                    <strong style="font-size:.8rem">{{ ann.title }}</strong>
+                    {% if ann.is_pinned %}<span class="badge" style="background:rgba(255,149,0,.12);color:#9B5F00;font-size:.58rem;font-weight:600">置顶</span>{% endif %}
+                </div>
+                <div style="color:var(--text-tertiary);font-size:.7rem">{{ ann.course.course_name }} · {{ ann.created_at.strftime('%m-%d') }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if recent_scores|length > 1 %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var ctx = document.getElementById('scoreTrendChart');
+    if (ctx) {
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: [{% for s in recent_scores %}'{{ s.title|truncate(6,true,'') }}'{% if not loop.last %},{% endif %}{% endfor %}],
+                datasets: [{
+                    label: '得分',
+                    data: [{% for s in recent_scores %}{{ s.score }}{% if not loop.last %},{% endif %}{% endfor %}],
+                    backgroundColor: [{% for s in recent_scores %}'{{ 'rgba(52,199,89,0.7)' if s.score >= s.total_score * 0.6 else 'rgba(255,59,48,0.7)' }}'{% if not loop.last %},{% endif %}{% endfor %}],
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, max: {{ max_score|default(100) }} } },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

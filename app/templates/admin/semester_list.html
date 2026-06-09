@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}学期管理{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('admin.overview') }}">管理</a></li>
+        <li class="breadcrumb-item active">学期管理</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-bold mb-0"><i class="fa-solid fa-calendar-days me-2"></i>学期管理</h5>
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addSemesterModal">
+        <i class="fa-solid fa-plus me-1"></i>添加学期
+    </button>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>学期名称</th>
+                    <th>开始日期</th>
+                    <th>结束日期</th>
+                    <th>状态</th>
+                    <th>创建时间</th>
+                    <th style="width:200px">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in semesters %}
+                <tr>
+                    <td><strong>{{ s.name }}</strong></td>
+                    <td>{{ s.start_date.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ s.end_date.strftime('%Y-%m-%d') }}</td>
+                    <td>
+                        {% if s.is_current %}
+                        <span class="badge bg-success"><i class="fa-solid fa-check me-1"></i>当前学期</span>
+                        {% else %}
+                        <span class="badge bg-light text-muted">未激活</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">{{ s.created_at.strftime('%Y-%m-%d') }}</td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            {% if not s.is_current %}
+                            <form method="POST" action="{{ url_for('admin.set_current_semester', semester_id=s.id) }}">
+                                <button type="submit" class="btn btn-outline-success btn-sm" title="设为当前学期">
+                                    <i class="fa-solid fa-check"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                            <button class="btn btn-outline-secondary btn-sm" title="编辑"
+                                data-bs-toggle="modal" data-bs-target="#editSemesterModal{{ s.id }}">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            {% if not s.is_current %}
+                            <form method="POST" action="{{ url_for('admin.delete_semester', semester_id=s.id) }}"
+                                onsubmit="event.preventDefault();showConfirm('删除学期','确认删除 {{ s.name }}？',()=>this.submit())">
+                                <button type="submit" class="btn btn-outline-danger btn-sm" title="删除">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if semesters|length == 0 %}
+                <tr><td colspan="6" class="text-center text-muted py-4">暂无学期数据，点击上方按钮添加</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 添加学期弹窗 -->
+<div class="modal fade" id="addSemesterModal" tabindex="-1">
+    <div class="modal-dialog modal-sm"><div class="modal-content">
+        <div class="modal-header"><h6 class="modal-title">添加学期</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="POST" action="{{ url_for('admin.add_semester') }}">
+        <div class="modal-body">
+            <div class="mb-2">
+                <label class="form-label small">学期名称</label>
+                <input type="text" class="form-control form-control-sm" name="name" placeholder="如 2025-2026-1" required>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small">开始日期</label>
+                <input type="date" class="form-control form-control-sm" name="start_date" required>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small">结束日期</label>
+                <input type="date" class="form-control form-control-sm" name="end_date" required>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button>
+            <button type="submit" class="btn btn-sm btn-primary">确认添加</button>
+        </div>
+        </form>
+    </div></div>
+</div>
+
+<!-- 编辑学期弹窗 -->
+{% for s in semesters %}
+<div class="modal fade" id="editSemesterModal{{ s.id }}" tabindex="-1">
+    <div class="modal-dialog modal-sm"><div class="modal-content">
+        <div class="modal-header"><h6 class="modal-title">编辑学期</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="POST" action="{{ url_for('admin.edit_semester', semester_id=s.id) }}">
+        <div class="modal-body">
+            <div class="mb-2">
+                <label class="form-label small">学期名称</label>
+                <input type="text" class="form-control form-control-sm" name="name" value="{{ s.name }}" required>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small">开始日期</label>
+                <input type="date" class="form-control form-control-sm" name="start_date" value="{{ s.start_date.strftime('%Y-%m-%d') }}" required>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small">结束日期</label>
+                <input type="date" class="form-control form-control-sm" name="end_date" value="{{ s.end_date.strftime('%Y-%m-%d') }}" required>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button>
+            <button type="submit" class="btn btn-sm btn-primary">保存修改</button>
+        </div>
+        </form>
+    </div></div>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}选课审批{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.dashboard') }}">工作台</a></li>
+        <li class="breadcrumb-item active">选课审批</li>
+    </ol>
+</nav>
+
+<h4 class="fw-bold mb-3"><i class="fa-solid fa-user-check me-2"></i>选课审批</h4>
+
+{% if enrollments|length == 0 %}
+<div class="empty-state animate-in">
+    <i class="fa-regular fa-clipboard"></i>
+    <h5>暂无选课申请</h5>
+    <p>学生可以通过课程浏览页面申请加入课程</p>
+</div>
+{% else %}
+<div class="card shadow-sm animate-in">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>学生</th>
+                    <th>课程</th>
+                    <th>申请时间</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in enrollments %}
+                <tr>
+                    <td><strong>{{ e.student.real_name }}</strong> <small class="text-muted">{{ e.student.username }}</small></td>
+                    <td>{{ e.course.course_name }}</td>
+                    <td class="small">{{ e.created_at.strftime('%m-%d %H:%M') }}</td>
+                    <td>
+                        {% if e.status == 'pending' %}
+                        <span class="badge bg-warning text-dark">待审批</span>
+                        {% elif e.status == 'approved' %}
+                        <span class="badge bg-success">已通过</span>
+                        {% elif e.status == 'rejected' %}
+                        <span class="badge bg-danger">已拒绝</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if e.status == 'pending' %}
+                        <form method="POST" action="{{ url_for('teacher.approve_enrollment', enrollment_id=e.id) }}" style="display:inline">
+                            <button type="submit" class="btn btn-sm btn-success"><i class="fa-solid fa-check me-1"></i>通过</button>
+                        </form>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="showConfirm('拒绝申请', '确认拒绝 {{ e.student.real_name }} 的选课申请？', function(){ var f=document.createElement('form'); f.method='POST'; f.action='{{ url_for('teacher.reject_enrollment', enrollment_id=e.id) }}'; var i=document.createElement('input'); i.type='hidden'; i.name='_csrf_token'; i.value='{{ csrf_token }}'; f.appendChild(i); document.body.appendChild(f); f.submit(); })"><i class="fa-solid fa-xmark me-1"></i>拒绝</button>
+                        {% else %}
+                        <small class="text-muted">-</small>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

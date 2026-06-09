@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}作业管理系统{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.2/css/all.min.css" rel="stylesheet">
+    <style>
+        /* ================================================================
+           Apple-style Design System — 简洁 · 优雅 · 克制
+           ================================================================ */
+        :root {
+            /* 品牌色 */
+            --blue: #007AFF;
+            --blue-dark: #0062CC;
+            --green: #34C759;
+            --orange: #FF9500;
+            --red: #FF3B30;
+            --teal: #5AC8FA;
+            --purple: #AF52DE;
+            --pink: #FF2D55;
+
+            /* 中性色 (iOS system grays) */
+            --bg: #F2F2F7;
+            --bg-elevated: #FFFFFF;
+            --separator: #E5E5EA;
+            --text-primary: #1C1C1E;
+            --text-secondary: #6D6D72;
+            --text-tertiary: #AEAEB2;
+            --fill-secondary: #F2F2F7;
+            --fill-tertiary: #E5E5EA;
+
+            /* 兼容旧变量 */
+            --primary: var(--blue);
+            --primary-dark: var(--blue-dark);
+            --success: var(--green);
+            --warning: var(--orange);
+            --danger: var(--red);
+            --info: var(--teal);
+            --dark-bg: var(--bg);
+
+            --sidebar-width: 250px;
+            --radius-sm: 8px;
+            --radius: 14px;
+            --radius-lg: 20px;
+            --radius-xl: 24px;
+        }
+
+        body {
+            background: var(--bg);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            min-height: 100vh;
+            color: var(--text-primary);
+            letter-spacing: -.01em;
+        }
+
+        /* ===== 侧边栏 ===== */
+        .app-sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(180deg, #1a2740 0%, #1e3a5f 100%);
+            color: #fff;
+            position: fixed; top: 0; left: 0; bottom: 0; z-index: 1040;
+            display: flex; flex-direction: column;
+            border-right: 1px solid rgba(255,255,255,.06);
+            transition: transform .35s cubic-bezier(.25,.1,.25,1);
+        }
+        .sidebar-brand {
+            padding: 1.5rem 1.5rem 1.25rem;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .sidebar-brand i {
+            font-size: 1.8rem;
+            color: rgba(255,255,255,.9);
+        }
+        .sidebar-brand span { font-weight: 700; font-size: 1rem; letter-spacing: -.01em; }
+        .sidebar-brand small { font-size: .68rem; opacity: .35; display: block; font-weight: 400; }
+
+        .sidebar-nav { flex: 1; overflow-y: auto; padding: .5rem 0; }
+        .sidebar-nav .nav-section {
+            font-size: .62rem; text-transform: uppercase;
+            letter-spacing: 1.8px; color: rgba(255,255,255,.25);
+            padding: 1rem 1.5rem .35rem; font-weight: 600;
+        }
+        .sidebar-nav a {
+            display: flex; align-items: center; gap: 10px;
+            padding: .55rem 1.25rem; margin: 2px 12px;
+            color: rgba(255,255,255,.65);
+            text-decoration: none; font-size: .85rem; font-weight: 450;
+            border-radius: 10px; transition: all .18s;
+        }
+        .sidebar-nav a:hover {
+            color: #fff; background: rgba(255,255,255,.08);
+        }
+        .sidebar-nav a.active {
+            color: #fff; background: rgba(0,122,255,.25);
+            font-weight: 550;
+        }
+        .sidebar-nav a i { width: 22px; text-align: center; font-size: .95rem; opacity: .85; }
+        .sidebar-nav a.active i { opacity: 1; }
+        .sidebar-nav a .badge-count {
+            margin-left: auto; background: var(--red); color: #fff;
+            font-size: .6rem; font-weight: 600; min-width: 20px; height: 20px;
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            letter-spacing: 0;
+        }
+
+        .sidebar-footer {
+            border-top: 1px solid rgba(255,255,255,.06);
+            padding: .75rem 1.25rem; display: flex; align-items: center; gap: 10px;
+        }
+        .sidebar-footer .avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            background: rgba(255,255,255,.12);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 600; font-size: .8rem; color: #fff;
+        }
+        .sidebar-footer .user-info { font-size: .76rem; line-height: 1.3; }
+        .sidebar-footer .user-info .name { color: #fff; font-weight: 550; }
+        .sidebar-footer .user-info .role { color: rgba(255,255,255,.35); font-size: .68rem; }
+
+        /* ===== 主内容区 ===== */
+        .app-main { flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+        .has-sidebar .app-main { margin-left: var(--sidebar-width); }
+        .content-wrapper { padding: 2rem 2rem 2.5rem; flex: 1; max-width: 1400px; }
+
+        /* 移动端顶部 */
+        .mobile-topbar {
+            display: none;
+            background: linear-gradient(135deg, #1a3a5c 0%, #2d6aa0 100%);
+            padding: .5rem 1rem; align-items: center; gap: 10px;
+            position: sticky; top: 0; z-index: 1030;
+            border-bottom: 1px solid rgba(255,255,255,.08);
+        }
+        .mobile-topbar .sidebar-toggle {
+            background: none; border: none; color: #fff; font-size: 1.25rem;
+            padding: 8px; cursor: pointer; min-width: 44px; min-height: 44px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 10px;
+        }
+        .mobile-topbar .brand { color: #fff; font-weight: 600; font-size: .95rem; letter-spacing: -.01em; }
+        .mobile-topbar .btn-icon {
+            background: none; border: none; color: rgba(255,255,255,.8);
+            font-size: 1.1rem; padding: 8px; cursor: pointer;
+            min-width: 44px; min-height: 44px; position: relative;
+            border-radius: 10px;
+        }
+
+        .sidebar-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,.4); backdrop-filter: blur(4px);
+            z-index: 1039;
+        }
+
+        /* ===== 页脚 ===== */
+        .app-footer {
+            border-top: 1px solid var(--separator); background: transparent;
+            padding: 1rem 2rem; font-size: .75rem; color: var(--text-tertiary);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .app-footer a { color: var(--blue); text-decoration: none; }
+
+        /* ===== 卡片 — 极简留白 ===== */
+        .card {
+            background: var(--bg-elevated); border: none;
+            border-radius: var(--radius-lg); box-shadow: 0 1px 3px rgba(0,0,0,.04);
+            transition: box-shadow .3s cubic-bezier(.25,.1,.25,1);
+        }
+        .card:hover { box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+        .card-header {
+            background: transparent; border-bottom: 1px solid var(--separator);
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0 !important;
+            padding: 1rem 1.5rem;
+        }
+        .card-body { padding: 1.25rem 1.5rem; }
+
+        /* ===== 统计卡片 — 精致渐变 ===== */
+        .stat-card {
+            border-radius: var(--radius-lg); border: none; color: #fff;
+            transition: transform .3s cubic-bezier(.25,.1,.25,1), box-shadow .3s cubic-bezier(.25,.1,.25,1);
+            position: relative; overflow: hidden;
+        }
+        .stat-card .card-body {
+            padding: 1.25rem 1.5rem; position: relative; z-index: 1;
+        }
+        .stat-card .stat-icon {
+            position: absolute; right: .3rem; bottom: -.4rem;
+            font-size: 3.2rem; opacity: .14; z-index: 0;
+        }
+        .stat-card .stat-value { font-size: 2.1rem; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
+        .stat-card .stat-label { font-size: .8rem; opacity: .8; font-weight: 500; margin-top: 2px; }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(0,0,0,.18); }
+        .stat-card:active { transform: scale(.98); }
+
+        .stat-pending { background: linear-gradient(145deg, #FF9500 0%, #FF7A00 100%); }
+        .stat-submitted { background: linear-gradient(145deg, #007AFF 0%, #0055CC 100%); }
+        .stat-graded { background: linear-gradient(145deg, #34C759 0%, #28A745 100%); }
+        .stat-overdue { background: linear-gradient(145deg, #FF3B30 0%, #D32F2F 100%); }
+        .stat-total { background: linear-gradient(145deg, #AF52DE 0%, #8944AB 100%); }
+        .stat-users { background: linear-gradient(145deg, #5AC8FA 0%, #0A84FF 100%); }
+
+        /* ===== 欢迎横幅 ===== */
+        .welcome-banner {
+            background: linear-gradient(135deg, #1a3a5c 0%, #2d6aa0 100%);
+            border-radius: var(--radius-xl); padding: 1.75rem 2.25rem; color: #fff;
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 1.75rem; position: relative; overflow: hidden;
+        }
+        .welcome-banner::before {
+            content: ''; position: absolute;
+            width: 240px; height: 240px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,.08) 0%, transparent 70%);
+            top: -90px; right: -60px; pointer-events: none;
+        }
+        .welcome-banner::after {
+            content: ''; position: absolute;
+            width: 160px; height: 160px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,.05) 0%, transparent 70%);
+            bottom: -60px; left: -20px; pointer-events: none;
+        }
+        .welcome-banner h4 { font-weight: 700; margin: 0; font-size: 1.25rem; letter-spacing: -.01em; position: relative; z-index: 1; }
+        .welcome-banner p { opacity: .6; margin: .3rem 0 0; font-size: .85rem; position: relative; z-index: 1; }
+        .welcome-banner .date-badge {
+            background: rgba(255,255,255,.1); border-radius: 12px;
+            padding: .55rem 1.1rem; font-size: .82rem; font-weight: 500;
+            position: relative; z-index: 1; backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,.08);
+        }
+        .welcome-banner .btn-light {
+            background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.1);
+            color: #fff; border-radius: 10px; font-weight: 500;
+            backdrop-filter: blur(10px);
+        }
+        .welcome-banner .btn-light:hover {
+            background: rgba(255,255,255,.22);
+        }
+
+        /* ===== 表格 — 干净无界 ===== */
+        .table-card {
+            background: var(--bg-elevated);
+            border-radius: var(--radius-lg); overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,.04);
+        }
+        .table { margin-bottom: 0; border-collapse: separate; border-spacing: 0; }
+        .table > thead > tr > th {
+            background: var(--fill-secondary); font-weight: 550; font-size: .72rem;
+            letter-spacing: .4px; color: var(--text-secondary); text-transform: none;
+            border-bottom: 1px solid var(--separator); padding: .75rem 1.1rem;
+            white-space: nowrap;
+        }
+        .table > tbody > tr { transition: background .15s; }
+        .table > tbody > tr:nth-child(even) { background: rgba(0,0,0,.008); }
+        .table > tbody > tr:nth-child(odd) { background: transparent; }
+        .table-hover > tbody > tr:hover { background: rgba(0,122,255,.04); }
+        .table > tbody > tr:last-child > td { border-bottom: none; }
+        .table td {
+            padding: .7rem 1.1rem; vertical-align: middle; font-size: .85rem;
+            border-bottom: 1px solid var(--separator); color: var(--text-primary);
+        }
+
+        /* ===== 状态标签 ===== */
+        .badge {
+            font-weight: 500; padding: .3em .65em; border-radius: 6px;
+            letter-spacing: .2px; font-size: .73rem;
+        }
+        .status-pending { background: rgba(255,149,0,.1); color: #C93400; }
+        .status-submitted { background: rgba(0,122,255,.1); color: #0055CC; }
+        .status-graded { background: rgba(52,199,89,.1); color: #1B7F34; }
+        .status-late { background: rgba(255,59,48,.1); color: #C41E1E; }
+        .status-overdue { background: rgba(255,45,85,.1); color: #B02040; }
+
+        /* ===== 进度条 ===== */
+        .progress { height: 6px; border-radius: 3px; background: var(--fill-tertiary); overflow: hidden; }
+        .progress-bar { border-radius: 3px; transition: width .6s cubic-bezier(.25,.1,.25,1); }
+
+        /* ===== 公告 ===== */
+        .announcement-item {
+            border-left: 3px solid var(--blue); padding: .75rem 1rem;
+            margin-bottom: .5rem; background: var(--bg-elevated);
+            border-radius: 0 10px 10px 0; box-shadow: 0 1px 2px rgba(0,0,0,.03);
+            transition: .2s;
+        }
+        .announcement-item:hover { background: rgba(0,122,255,.03); }
+        .announcement-item.pinned { border-left-color: var(--orange); }
+
+        /* ===== 面包屑 ===== */
+        .breadcrumb { background: transparent; padding: 0; margin-bottom: 1.25rem; font-size: .82rem; }
+
+        /* ===== 按钮 — 圆润克制 ===== */
+        .btn {
+            border-radius: 10px; font-weight: 500; font-size: .85rem;
+            padding: .5rem 1.1rem; transition: all .2s cubic-bezier(.25,.1,.25,1);
+            letter-spacing: -.01em; border: none;
+        }
+        .btn:hover { transform: translateY(-1px); }
+        .btn:active { transform: scale(.97); }
+        .btn-sm { border-radius: 8px; padding: .35rem .75rem; font-size: .8rem; }
+        .btn-primary { background: var(--blue); }
+        .btn-primary:hover { background: var(--blue-dark); }
+        .btn-outline-primary { border: 1px solid var(--blue); color: var(--blue); }
+        .btn-outline-primary:hover { background: var(--blue); color: #fff; }
+        .btn-outline-secondary { border: 1px solid var(--separator); color: var(--text-secondary); }
+        .btn-outline-secondary:hover { background: var(--fill-secondary); color: var(--text-primary); }
+
+        /* ===== 表单 ===== */
+        .form-control, .form-select {
+            border-radius: 10px; border: 1px solid var(--separator);
+            padding: .55rem .85rem; font-size: .88rem; transition: .2s;
+            background: var(--bg-elevated); color: var(--text-primary);
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(0,122,255,.12);
+            outline: none;
+        }
+        .form-select {
+            padding-right: 2.25rem; background-position: right .6rem center;
+        }
+        .form-select-sm { padding-right: 2rem; background-position: right .45rem center; }
+
+        /* ===== 警告框 ===== */
+        .alert {
+            border: none; border-radius: var(--radius);
+            padding: .85rem 1.15rem; font-size: .88rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,.04);
+        }
+        .alert-success { background: rgba(52,199,89,.1); color: #1B7F34; }
+        .alert-danger { background: rgba(255,59,48,.1); color: #C41E1E; }
+        .alert-warning { background: rgba(255,149,0,.1); color: #9B5F00; }
+        .alert-info { background: rgba(0,122,255,.08); color: #0055CC; }
+
+        /* ===== 空状态 ===== */
+        .empty-state { text-align: center; padding: 4rem 1rem; color: var(--text-tertiary); }
+        .empty-state i { font-size: 3rem; margin-bottom: 1rem; opacity: .3; }
+
+        /* ===== 动画 ===== */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-in { animation: fadeInUp .45s cubic-bezier(.25,.1,.25,1) both; }
+        .animate-in-delay-1 { animation-delay: .04s; }
+        .animate-in-delay-2 { animation-delay: .08s; }
+        .animate-in-delay-3 { animation-delay: .12s; }
+        .animate-in-delay-4 { animation-delay: .16s; }
+
+        /* ===== 骨架屏 ===== */
+        @keyframes shimmer {
+            0% { background-position: -200px 0; }
+            100% { background-position: calc(200px + 100%) 0; }
+        }
+        .skeleton {
+            background: linear-gradient(90deg, var(--fill-tertiary) 25%, var(--fill-secondary) 50%, var(--fill-tertiary) 75%);
+            background-size: 200px 100%;
+            animation: shimmer 1.5s ease-in-out infinite;
+            border-radius: 8px;
+        }
+        .skeleton-card { height: 120px; border-radius: var(--radius-lg); }
+        .skeleton-table-row { height: 40px; margin-bottom: 8px; }
+        .skeleton-text { height: 14px; width: 80%; margin-bottom: 8px; }
+        .skeleton-text-short { height: 14px; width: 40%; }
+
+        /* ===== 按钮 loading ===== */
+        .btn-loading { position: relative; pointer-events: none; opacity: .65; }
+        .btn-loading::after {
+            content: ''; width: 15px; height: 15px; border: 2px solid transparent;
+            border-top-color: currentColor; border-radius: 50%;
+            animation: btn-spin .6s linear infinite;
+            display: inline-block; margin-left: 6px; vertical-align: middle;
+        }
+        @keyframes btn-spin { to { transform: rotate(360deg); } }
+
+        /* ===== Toast ===== */
+        .toast-container {
+            position: fixed; top: 24px; right: 24px; z-index: 9999;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .toast-notification {
+            background: var(--bg-elevated); border-radius: 14px;
+            padding: 14px 20px; box-shadow: 0 8px 32px rgba(0,0,0,.12);
+            display: flex; align-items: center; gap: 10px;
+            animation: slideInRight .35s cubic-bezier(.25,.1,.25,1);
+            min-width: 280px; max-width: 420px; font-size: .88rem;
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+        }
+        .toast-notification.success { border-left: 3px solid var(--green); }
+        .toast-notification.error { border-left: 3px solid var(--red); }
+        .toast-notification.warning { border-left: 3px solid var(--orange); }
+        .toast-notification.info { border-left: 3px solid var(--blue); }
+        @keyframes slideInRight {
+            from { transform: translateX(120%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* ===== 分页 ===== */
+        .pagination .page-link {
+            border-radius: 8px; margin: 0 2px; border: none;
+            color: var(--text-secondary); padding: .4rem .75rem; font-size: .82rem;
+            transition: .15s;
+        }
+        .pagination .page-item.active .page-link {
+            background: var(--blue); color: #fff; font-weight: 500;
+        }
+        .pagination .page-link:hover {
+            background: var(--fill-secondary); color: var(--text-primary);
+        }
+
+        /* ===== 模态框 ===== */
+        .modal-content {
+            border-radius: var(--radius-lg); border: none;
+            box-shadow: 0 20px 60px rgba(0,0,0,.2);
+        }
+        .modal-header { border-bottom: 1px solid var(--separator); padding: 1rem 1.25rem; }
+        .modal-footer { border-top: 1px solid var(--separator); padding: .75rem 1.25rem; }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 992px) {
+            .app-sidebar { transform: translateX(-100%); }
+            .app-sidebar.open { transform: translateX(0); }
+            .sidebar-overlay.show { display: block; }
+            .has-sidebar .app-main { margin-left: 0; }
+            .mobile-topbar { display: flex; }
+            .content-wrapper { padding: 1rem 1rem 100px; }
+            .welcome-banner { flex-direction: column; text-align: center; gap: .75rem; padding: 1.25rem; }
+            .welcome-banner h4 { font-size: 1.1rem; }
+            .stat-card .stat-value { font-size: 1.6rem; }
+            .btn { min-height: 44px; min-width: 44px; }
+            .btn-sm { min-height: 36px; }
+            .form-control, .form-select { min-height: 44px; font-size: 16px; }
+            .table-responsive {
+                position: relative; border-radius: var(--radius-lg);
+                -webkit-overflow-scrolling: touch;
+            }
+            .table-responsive::after {
+                content: ''; position: absolute; right: 0; top: 0; bottom: 0;
+                width: 20px; pointer-events: none;
+                background: linear-gradient(to right, transparent, rgba(0,0,0,.04));
+            }
+            .app-footer { flex-direction: column; text-align: center; gap: 4px; padding: .75rem 1rem; }
+        }
+        @media (max-width: 576px) {
+            .col-6.col-md-3 { width: 50%; }
+            .row.g-3 > [class*="col-"] { margin-bottom: .4rem; }
+            h2 { font-size: 1.3rem; }
+            .card-body { padding: .85rem 1rem; }
+            .welcome-banner { padding: 1rem 1.25rem; border-radius: var(--radius-lg); }
+            .stat-card .card-body { padding: 1rem 1.1rem; }
+            .stat-card .stat-value { font-size: 1.4rem; }
+        }
+
+        /* ===== 移动端底部导航 ===== */
+        .mobile-bottom-nav { display: none; }
+        @media (max-width: 992px) {
+            .mobile-bottom-nav {
+                display: flex; justify-content: space-around; align-items: center;
+                position: fixed; bottom: 0; left: 0; right: 0; z-index: 1030;
+                background: rgba(255,255,255,.92);
+                backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+                border-top: 1px solid var(--separator);
+                padding: 4px 0 max(4px, env(safe-area-inset-bottom, 0));
+            }
+            .mobile-bottom-nav .nav-item { text-align: center; flex: 1; list-style: none; }
+            .mobile-bottom-nav .nav-item a {
+                display: flex; flex-direction: column; align-items: center;
+                text-decoration: none; color: var(--text-tertiary);
+                font-size: .62rem; padding: 4px 2px; font-weight: 500;
+                transition: color .2s;
+            }
+            .mobile-bottom-nav .nav-item a i { font-size: 1.2rem; margin-bottom: 2px; }
+            .mobile-bottom-nav .nav-item a.active { color: var(--blue); }
+        }
+
+        /* ===== 倒计时 ===== */
+        .countdown-timer {
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum";
+            font-weight: 500;
+        }
+
+        /* ===== 链接 ===== */
+        a { color: var(--blue); transition: color .15s; }
+        a:hover { color: var(--blue-dark); }
+
+        /* ===== 文字层级辅助 ===== */
+        .text-primary-custom { color: var(--text-primary); }
+        .text-secondary-custom { color: var(--text-secondary); }
+        .text-tertiary-custom { color: var(--text-tertiary); }
+        .fw-550 { font-weight: 550; }
+
+        /* ===== 分隔线 ===== */
+        .divider { height: 1px; background: var(--separator); margin: 1rem 0; }
+
+        /* ===== 个人中心 ===== */
+        .profile-avatar {
+            width: 96px; height: 96px; border-radius: 50%;
+            background: linear-gradient(135deg, #4f8ef7, #6366f1);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2.5rem; font-weight: 700; color: #fff;
+            box-shadow: 0 8px 32px rgba(79,142,247,.25);
+        }
+        .profile-card { border-radius: 16px; }
+        .profile-section-title {
+            font-size: .7rem; letter-spacing: .08em; font-weight: 600;
+            text-transform: uppercase;
+        }
+        .input-underline {
+            border: none; border-bottom: 2px solid var(--separator);
+            border-radius: 0; padding-left: 0; padding-right: 0;
+            font-size: 1rem; font-weight: 500; background: transparent;
+            box-shadow: none;
+        }
+        .input-underline:focus {
+            border-bottom-color: var(--blue); box-shadow: none;
+        }
+        .input-readonly {
+            border: none; background: var(--fill-secondary);
+            border-radius: 6px; font-size: .9rem; color: #6b7280;
+        }
+
+        /* ===== 内容展示 ===== */
+        .content-display {
+            white-space: pre-wrap; background: var(--fill-secondary);
+            padding: .75rem; border-radius: 10px; font-size: .85rem;
+        }
+        .content-display-sm { white-space: pre-wrap; max-height: 220px; overflow-y: auto; }
+
+        /* ===== 拖拽上传区 ===== */
+        .drop-zone {
+            border: 2px dashed #ccc; border-radius: 10px; padding: 1rem;
+            text-align: center; background: #fafafa; cursor: pointer;
+            transition: .2s;
+        }
+        .drop-zone.drag-over { border-color: #4f8ef7; background: #f0f7ff; }
+
+        /* ===== 成绩结果 ===== */
+        .grade-result {
+            background: #e8f5e9; border-radius: 10px; padding: 1rem;
+        }
+        .grade-score { font-size: 1.5rem; font-weight: 700; color: var(--green); }
+
+        /* ===== 统计数字着色 ===== */
+        .text-stat-primary { color: var(--primary); }
+        .text-stat-danger { color: var(--danger); }
+        .text-stat-success { color: var(--success); }
+        .text-stat-warning { color: var(--warning); }
+        .text-stat-info { color: var(--info); }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body{% if session.user_id %} class="has-sidebar"{% endif %}>
+
+{% if session.user_id %}
+<!-- 侧边栏遮罩 (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- 侧边栏 -->
+<aside class="app-sidebar" id="appSidebar">
+    <div class="sidebar-brand">
+        <i class="fa-solid fa-graduation-cap"></i>
+        <div><span>作业管理系统</span><small>Homework System</small></div>
+    </div>
+    <nav class="sidebar-nav">
+        {% if session.role == 'student' %}
+        <div class="nav-section">学生功能区</div>
+        <a href="{{ url_for('student.dashboard') }}" class="{% if request.endpoint == 'student.dashboard' %}active{% endif %}">
+            <i class="fa-solid fa-list-check"></i>我的作业
+        </a>
+        <a href="{{ url_for('student.my_grades') }}" class="{% if request.endpoint == 'student.my_grades' %}active{% endif %}">
+            <i class="fa-solid fa-chart-bar"></i>成绩总览
+        </a>
+        <a href="{{ url_for('student.browse_courses') }}" class="{% if request.endpoint == 'student.browse_courses' %}active{% endif %}">
+            <i class="fa-solid fa-book-open"></i>浏览课程
+        </a>
+        <a href="{{ url_for('student.peer_reviews') }}" class="{% if request.endpoint == 'student.peer_reviews' %}active{% endif %}">
+            <i class="fa-solid fa-users-between-lines"></i>同伴互评
+        </a>
+        <a href="{{ url_for('student.my_appeals') }}" class="{% if request.endpoint == 'student.my_appeals' %}active{% endif %}">
+            <i class="fa-solid fa-gavel"></i>我的申诉
+        </a>
+        <div class="nav-section">其他</div>
+        <a href="{{ url_for('student.calendar') }}" class="{% if request.endpoint == 'student.calendar' %}active{% endif %}">
+            <i class="fa-regular fa-calendar-days"></i>作业日历
+        </a>
+        <a href="{{ url_for('student.notifications') }}" class="{% if request.endpoint == 'student.notifications' %}active{% endif %}">
+            <i class="fa-solid fa-bell"></i>通知中心
+            {% if unread_count is defined and unread_count > 0 %}
+            <span class="badge-count">{{ unread_count if unread_count <= 99 else '99+' }}</span>
+            {% endif %}
+        </a>
+        <a href="{{ url_for('auth.profile') }}" class="{% if request.endpoint == 'auth.profile' %}active{% endif %}">
+            <i class="fa-solid fa-user-gear"></i>个人中心
+        </a>
+        {% elif session.role == 'teacher' %}
+        <div class="nav-section">教学功能区</div>
+        <a href="{{ url_for('teacher.dashboard') }}" class="{% if request.endpoint == 'teacher.dashboard' %}active{% endif %}">
+            <i class="fa-solid fa-gauge"></i>工作台
+        </a>
+        <a href="{{ url_for('teacher.publish') }}" class="{% if request.endpoint == 'teacher.publish' %}active{% endif %}">
+            <i class="fa-solid fa-plus-circle"></i>发布作业
+        </a>
+        <a href="{{ url_for('teacher.stats') }}" class="{% if request.endpoint == 'teacher.stats' %}active{% endif %}">
+            <i class="fa-solid fa-chart-pie"></i>成绩统计
+        </a>
+        <a href="{{ url_for('teacher.class_list') }}" class="{% if request.endpoint == 'teacher.class_list' %}active{% endif %}">
+            <i class="fa-solid fa-school"></i>班级管理
+        </a>
+        <div class="nav-section">管理</div>
+        <a href="{{ url_for('teacher.announcements') }}" class="{% if request.endpoint == 'teacher.announcements' %}active{% endif %}">
+            <i class="fa-solid fa-bullhorn"></i>公告管理
+        </a>
+        <a href="{{ url_for('teacher.enrollment_list') }}" class="{% if request.endpoint == 'teacher.enrollment_list' %}active{% endif %}">
+            <i class="fa-solid fa-user-check"></i>选课审批
+        </a>
+        <a href="{{ url_for('teacher.appeal_list') }}" class="{% if request.endpoint == 'teacher.appeal_list' %}active{% endif %}">
+            <i class="fa-solid fa-scale-balanced"></i>申诉处理
+        </a>
+        <a href="{{ url_for('teacher.calendar') }}" class="{% if request.endpoint == 'teacher.calendar' %}active{% endif %}">
+            <i class="fa-regular fa-calendar-days"></i>教学日历
+        </a>
+        <a href="{{ url_for('auth.profile') }}" class="{% if request.endpoint == 'auth.profile' %}active{% endif %}">
+            <i class="fa-solid fa-user-gear"></i>个人中心
+        </a>
+        {% elif session.role == 'admin' %}
+        <div class="nav-section">系统管理</div>
+        <a href="{{ url_for('admin.overview') }}" class="{% if request.endpoint == 'admin.overview' %}active{% endif %}">
+            <i class="fa-solid fa-gauge"></i>系统概览
+        </a>
+        <a href="{{ url_for('admin.user_list') }}" class="{% if request.endpoint == 'admin.user_list' %}active{% endif %}">
+            <i class="fa-solid fa-users"></i>用户管理
+        </a>
+        <a href="{{ url_for('admin.course_list') }}" class="{% if request.endpoint == 'admin.course_list' %}active{% endif %}">
+            <i class="fa-solid fa-book"></i>课程管理
+        </a>
+        <a href="{{ url_for('admin.class_list') }}" class="{% if request.endpoint == 'admin.class_list' %}active{% endif %}">
+            <i class="fa-solid fa-school"></i>班级管理
+        </a>
+        <div class="nav-section">系统配置</div>
+        <a href="{{ url_for('admin.semester_list') }}" class="{% if request.endpoint == 'admin.semester_list' %}active{% endif %}">
+            <i class="fa-solid fa-calendar-days"></i>学期管理
+        </a>
+        <a href="{{ url_for('admin.system_settings') }}" class="{% if request.endpoint == 'admin.system_settings' %}active{% endif %}">
+            <i class="fa-solid fa-sliders"></i>系统设置
+        </a>
+        <a href="{{ url_for('admin.operation_logs') }}" class="{% if request.endpoint == 'admin.operation_logs' %}active{% endif %}">
+            <i class="fa-solid fa-clock-rotate-left"></i>操作日志
+        </a>
+        {% endif %}
+    </nav>
+    <div class="sidebar-footer">
+        <div class="avatar">{{ session.real_name[0] if session.real_name else '?' }}</div>
+        <div class="user-info">
+            <div class="name">{{ session.real_name }}</div>
+            <div class="role">{{ {'student':'学生','teacher':'教师','admin':'管理员'}.get(session.role, session.role) }}</div>
+        </div>
+        <a href="{{ url_for('auth.logout') }}" class="ms-auto text-white-50" title="退出" style="font-size:1rem"><i class="fa-solid fa-right-from-bracket"></i></a>
+    </div>
+</aside>
+{% endif %}
+
+<!-- 主内容区 -->
+<main class="app-main" id="appMain">
+
+    {% if session.user_id %}
+    <!-- 移动端顶部栏 -->
+    <div class="mobile-topbar">
+        <button class="sidebar-toggle" onclick="toggleSidebar()" aria-label="菜单">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+        <span class="brand"><i class="fa-solid fa-graduation-cap me-2"></i>作业管理系统</span>
+        <div class="ms-auto d-flex align-items-center gap-1">
+            {% if session.role == 'student' and unread_count is defined and unread_count > 0 %}
+            <a class="btn-icon position-relative" href="{{ url_for('student.notifications') }}">
+                <i class="fa-solid fa-bell"></i>
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:.55rem">{{ unread_count if unread_count <= 99 else '99+' }}</span>
+            </a>
+            {% endif %}
+            <a class="btn-icon" href="{{ url_for('auth.profile') }}"><i class="fa-solid fa-user-gear"></i></a>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="content-wrapper">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    {% set icon_map = {'success':'fa-circle-check', 'warning':'fa-triangle-exclamation', 'danger':'fa-circle-xmark', 'error':'fa-circle-xmark', 'info':'fa-circle-info'} %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show animate-in d-flex align-items-center">
+                        <i class="fa-solid {{ icon_map.get(category, 'fa-circle-info') }} me-2 fs-5"></i>
+                        <span>{{ message }}</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    {% if session.user_id %}
+    <!-- 页脚 -->
+    <footer class="app-footer">
+        <span>&copy; 2026 作业管理系统 · Homework Management System</span>
+        <span>Powered by <a href="#">Flask</a> & <a href="#">Bootstrap 5</a></span>
+    </footer>
+    {% endif %}
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// 侧边栏切换 (mobile)
+function toggleSidebar() {
+    var sidebar = document.getElementById('appSidebar');
+    var overlay = document.getElementById('sidebarOverlay');
+    if (sidebar) {
+        sidebar.classList.toggle('open');
+        if (overlay) overlay.classList.toggle('show');
+    }
+}
+function closeSidebar() {
+    var sidebar = document.getElementById('appSidebar');
+    var overlay = document.getElementById('sidebarOverlay');
+    if (sidebar) sidebar.classList.remove('open');
+    if (overlay) overlay.classList.remove('show');
+}
+</script>
+<script>
+// 倒计时更新
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.countdown-timer').forEach(function(el) {
+        var deadline = new Date(el.dataset.deadline).getTime();
+        function update() {
+            var now = new Date().getTime();
+            var diff = deadline - now;
+            if (diff <= 0) { el.innerHTML = '<span class="text-danger fw-bold">已截止</span>'; return; }
+            var days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            var hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            var mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            var parts = [];
+            if (days > 0) parts.push(days + '天');
+            if (hours > 0 || days > 0) parts.push(hours + '时');
+            parts.push(mins + '分');
+            var cls = days < 1 ? (hours < 6 ? 'text-danger fw-bold' : 'text-warning fw-bold') : '';
+            el.innerHTML = '<span class="' + cls + '">' + parts.join(' ') + '</span>';
+        }
+        update();
+        setInterval(update, 60000);
+    });
+});
+</script>
+<script>
+// 自动向所有 POST 表单注入 CSRF token
+(function() {
+    document.querySelectorAll('form[method="POST"]').forEach(function(f) {
+        if (!f.querySelector('input[name="_csrf_token"]')) {
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = '_csrf_token';
+            input.value = '{{ csrf_token }}';
+            f.appendChild(input);
+        }
+    });
+})();
+</script>
+<script>
+// 表格排序
+(function() {
+    document.querySelectorAll('table.table-sortable').forEach(function(table) {
+        table.querySelectorAll('th.sortable').forEach(function(th, colIdx) {
+            th.style.cursor = 'pointer';
+            th.style.userSelect = 'none';
+            th.title = '点击排序';
+            th.addEventListener('click', function() {
+                var tbody = table.querySelector('tbody');
+                if (!tbody) return;
+                var rows = Array.from(tbody.querySelectorAll('tr'));
+                var asc = th.dataset.sortDir !== 'asc';
+                th.dataset.sortDir = asc ? 'asc' : 'desc';
+                table.querySelectorAll('th.sortable').forEach(function(h) {
+                    if (h !== th) { h.dataset.sortDir = ''; h.innerHTML = h.innerHTML.replace(/ <i class="fa-solid fa-(sort-up|sort-down)"><\/i>/, ''); }
+                });
+                rows.sort(function(a, b) {
+                    var aVal = (a.cells[colIdx]?.textContent || '').trim();
+                    var bVal = (b.cells[colIdx]?.textContent || '').trim();
+                    var aNum = parseFloat(aVal), bNum = parseFloat(bVal);
+                    if (!isNaN(aNum) && !isNaN(bNum)) { aVal = aNum; bVal = bNum; }
+                    if (aVal < bVal) return asc ? -1 : 1;
+                    if (aVal > bVal) return asc ? 1 : -1;
+                    return 0;
+                });
+                var icon = asc ? 'fa-sort-up' : 'fa-sort-down';
+                if (!th.querySelector('.fa-sort-up,.fa-sort-down')) {
+                    th.innerHTML += ' <i class="fa-solid ' + icon + '"></i>';
+                }
+                rows.forEach(function(row) { tbody.appendChild(row); });
+            });
+        });
+    });
+})();
+</script>
+<script>
+// Toast通知
+function showToast(message, type) {
+    type = type || 'info';
+    var icons = {success:'fa-circle-check', error:'fa-circle-xmark', warning:'fa-triangle-exclamation', info:'fa-circle-info'};
+    var container = document.getElementById('toastContainer');
+    if (!container) return;
+    var toast = document.createElement('div');
+    toast.className = 'toast-notification ' + type;
+    toast.innerHTML = '<i class="fa-solid ' + (icons[type] || icons.info) + '"></i><span>' + message + '</span>';
+    container.appendChild(toast);
+    setTimeout(function() {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(function() { toast.remove(); }, 300);
+    }, 3500);
+}
+
+// 按钮loading状态
+function setButtonLoading(btn, loading) {
+    if (loading) {
+        btn.classList.add('btn-loading');
+        btn.disabled = true;
+        btn._originalText = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>' + btn._originalText;
+    } else {
+        btn.classList.remove('btn-loading');
+        btn.disabled = false;
+        if (btn._originalText) btn.innerHTML = btn._originalText;
+    }
+}
+</script>
+
+<!-- 通用确认弹窗 -->
+<div class="modal fade" id="confirmModal" tabindex="-1">
+    <div class="modal-dialog modal-sm"><div class="modal-content">
+        <div class="modal-header"><h6 class="modal-title" id="confirmTitle">确认操作</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body" id="confirmBody">确认执行此操作？</div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+            <button type="button" class="btn btn-danger btn-sm" id="confirmBtn">确认</button>
+        </div>
+    </div></div>
+</div>
+<script>
+function showConfirm(title, message, callback) {
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmBody').textContent = message;
+    var modal = new bootstrap.Modal(document.getElementById('confirmModal'));
+    var btn = document.getElementById('confirmBtn');
+    var oldBtn = btn.cloneNode(true);
+    btn.parentNode.replaceChild(oldBtn, btn);
+    document.getElementById('confirmBtn').addEventListener('click', function() {
+        modal.hide();
+        callback();
+    });
+    modal.show();
+}
+</script>
+<!-- Toast容器 -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- 移动端底部导航 -->
+{% if session.user_id %}
+<div class="mobile-bottom-nav">
+    {% if session.role == 'student' %}
+    <div class="nav-item"><a href="{{ url_for('student.dashboard') }}" class="{% if request.endpoint == 'student.dashboard' %}active{% endif %}"><i class="fa-solid fa-list-check"></i><span>作业</span></a></div>
+    <div class="nav-item"><a href="{{ url_for('student.my_grades') }}" class="{% if request.endpoint == 'student.my_grades' %}active{% endif %}"><i class="fa-solid fa-chart-bar"></i><span>成绩</span></a></div>
+    <div class="nav-item"><a href="{{ url_for('student.notifications') }}" class="{% if request.endpoint == 'student.notifications' %}active{% endif %}"><i class="fa-solid fa-bell"></i><span>通知</span></a></div>
+    <div class="nav-item"><a href="{{ url_for('student.calendar') }}" class="{% if request.endpoint == 'student.calendar' %}active{% endif %}"><i class="fa-regular fa-calendar-days"></i><span>日历</span></a></div>
+    {% elif session.role == 'teacher' %}
+    <div class="nav-item"><a href="{{ url_for('teacher.dashboard') }}" class="{% if request.endpoint == 'teacher.dashboard' %}active{% endif %}"><i class="fa-solid fa-gauge"></i><span>工作台</span></a></div>
+    <div class="nav-item"><a href="{{ url_for('teacher.publish') }}" class="{% if request.endpoint == 'teacher.publish' %}active{% endif %}"><i class="fa-solid fa-plus-circle"></i><span>发布</span></a></div>
+    <div class="nav-item"><a href="{{ url_for('teacher.stats') }}" class="{% if request.endpoint == 'teacher.stats' %}active{% endif %}"><i class="fa-solid fa-chart-pie"></i><span>统计</span></a></div>
+    <div class="nav-item"><a href="{{ url_for('teacher.class_list') }}" class="{% if request.endpoint == 'teacher.class_list' %}active{% endif %}"><i class="fa-solid fa-school"></i><span>班级</span></a></div>
+    {% elif session.role == 'admin' %}
+    <div class="nav-item"><a href="{{ url_for('admin.overview') }}" class="{% if request.endpoint == 'admin.overview' %}active{% endif %}"><i class="fa-solid fa-gauge"></i><span>概览</span></a></div>
+    <div class="nav-item"><a href="{{ url_for('admin.user_list') }}" class="{% if request.endpoint == 'admin.user_list' %}active{% endif %}"><i class="fa-solid fa-users"></i><span>用户</span></a></div>
+    <div class="nav-item"><a href="{{ url_for('admin.course_list') }}" class="{% if request.endpoint == 'admin.course_list' %}active{% endif %}"><i class="fa-solid fa-book"></i><span>课程</span></a></div>
+    <div class="nav-item"><a href="{{ url_for('admin.operation_logs') }}" class="{% if request.endpoint == 'admin.operation_logs' %}active{% endif %}"><i class="fa-solid fa-clock-rotate-left"></i><span>日志</span></a></div>
+    {% endif %}
+</div>
+{% endif %}
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

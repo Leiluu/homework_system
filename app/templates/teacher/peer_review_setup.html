@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}同伴互评设置{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.dashboard') }}">工作台</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.grade', assignment_id=assignment.id) }}">{{ assignment.title }}</a></li>
+        <li class="breadcrumb-item active">同伴互评</li>
+    </ol>
+</nav>
+
+<h4 class="fw-bold mb-3"><i class="fa-solid fa-users-between-lines me-2"></i>同伴互评设置</h4>
+
+<div class="row g-3">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-header"><h6 class="mb-0 fw-semibold">互评配置</h6></div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">每份提交评阅人数</label>
+                        <input type="number" class="form-control form-control-sm" name="reviewer_count" value="{{ pra.reviewer_count if pra else 3 }}" min="1" max="10">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">互评截止时间</label>
+                        <input type="datetime-local" class="form-control form-control-sm" name="due_date" value="{{ pra.due_date.strftime('%Y-%m-%dT%H:%M') if pra else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="anonymous" value="1" {% if not pra or pra.anonymous %}checked{% endif %} id="chkAnonymous">
+                            <label class="form-check-label small" for="chkAnonymous">匿名互评（评阅人身份对学生隐藏）</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">评分标准/量规</label>
+                        <textarea class="form-control form-control-sm" name="rubric" rows="4" placeholder="如：内容完整性(40分)、逻辑清晰度(30分)、格式规范(20分)、创新性(10分)">{{ pra.rubric if pra else '' }}</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-floppy-disk me-1"></i>保存并分配评阅人</button>
+                    {% if pra and pra.status == 'active' %}
+                    <button type="button" class="btn btn-outline-danger btn-sm ms-2" onclick="showConfirm('关闭互评', '确认关闭同伴互评？关闭后学生无法提交互评。', function(){ var f=document.createElement('form'); f.method='POST'; f.action='{{ url_for('teacher.close_peer_review', assignment_id=assignment.id) }}'; var i=document.createElement('input'); i.type='hidden'; i.name='_csrf_token'; i.value='{{ csrf_token }}'; f.appendChild(i); document.body.appendChild(f); f.submit(); })"><i class="fa-solid fa-lock me-1"></i>关闭互评</button>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-semibold">互评分配情况</h6>
+                <a href="{{ url_for('teacher.view_peer_reviews', assignment_id=assignment.id) }}" class="btn btn-sm btn-outline-info">查看所有互评</a>
+            </div>
+            <div class="card-body p-0">
+                {% if reviews|length == 0 %}
+                <div class="text-center py-4 text-muted">尚未分配评阅任务，请保存设置后自动分配</div>
+                {% else %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr><th>评阅人</th><th>被评者</th><th>状态</th><th>评分</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for r in reviews[:30] %}
+                            <tr>
+                                <td>{{ r.reviewer.real_name }}</td>
+                                <td>{{ r.submission.student.real_name }}</td>
+                                <td>
+                                    <span class="badge {{ 'bg-success' if r.status == 'submitted' else 'bg-secondary' }}">{{ '已提交' if r.status == 'submitted' else '待评阅' }}</span>
+                                </td>
+                                <td>{{ r.score if r.score is not none else '-' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

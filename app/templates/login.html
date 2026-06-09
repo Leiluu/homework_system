@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}登录 - 作业管理系统{% endblock %}
+
+{% block content %}
+<div class="row g-0 align-items-stretch" style="min-height: calc(100vh - 3rem); margin-left: -2rem; margin-right: -2rem;">
+    <!-- 左侧品牌区 -->
+    <div class="col-lg-5 d-none d-lg-flex flex-column justify-content-center align-items-center text-white p-5"
+         style="background: linear-gradient(145deg, #1a3a5c 0%, #2d6aa0 50%, #1e4a7a 100%); position: relative; overflow: hidden; min-height: 100vh;">
+        <!-- 装饰光晕 -->
+        <div style="position:absolute;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(0,122,255,.12) 0%,transparent 70%);top:-100px;right:-100px"></div>
+        <div style="position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(90,200,250,.08) 0%,transparent 70%);bottom:-60px;left:-80px"></div>
+
+        <div style="position:relative;z-index:1;text-align:center;max-width:400px">
+            <div style="width:80px;height:80px;border-radius:22px;background:linear-gradient(145deg,#007AFF,#5AC8FA);display:inline-flex;align-items:center;justify-content:center;margin-bottom:2rem;box-shadow:0 12px 40px rgba(0,122,255,.3);">
+                <i class="fa-solid fa-graduation-cap" style="font-size:2.2rem;color:#fff"></i>
+            </div>
+            <h1 style="font-weight:700;font-size:2.2rem;letter-spacing:-.02em;margin-bottom:.5rem">作业管理系统</h1>
+            <p style="opacity:.5;font-size:.95rem;line-height:1.7;max-width:300px;margin:0 auto 2.5rem">
+                简洁 · 高效 · 智能<br>课程作业管理与成绩统计平台
+            </p>
+            <div style="text-align:left;display:inline-block;font-size:.82rem;opacity:.45;line-height:2">
+                <div><i class="fa-solid fa-check me-2" style="color:#34C759"></i>在线提交，Markdown 编辑器</div>
+                <div><i class="fa-solid fa-check me-2" style="color:#34C759"></i>教师批改，实时成绩反馈</div>
+                <div><i class="fa-solid fa-check me-2" style="color:#34C759"></i>同伴互评</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧登录区 -->
+    <div class="col-lg-7 d-flex align-items-center justify-content-center" style="background:var(--bg);min-height:100vh">
+        <div style="max-width:400px;width:100%;padding:1rem">
+            <!-- 移动端 Logo -->
+            <div class="text-center mb-4 d-lg-none">
+                <div style="width:60px;height:60px;border-radius:18px;background:linear-gradient(145deg,#007AFF,#5AC8FA);display:inline-flex;align-items:center;justify-content:center;margin-bottom:1rem;">
+                    <i class="fa-solid fa-graduation-cap" style="font-size:1.6rem;color:#fff"></i>
+                </div>
+                <h2 style="font-weight:700;letter-spacing:-.02em">作业管理系统</h2>
+                <p class="text-secondary-custom" style="font-size:.85rem">登录以继续使用</p>
+            </div>
+
+            <div class="d-none d-lg-block mb-4">
+                <h2 style="font-weight:700;letter-spacing:-.02em;margin-bottom:.2rem">欢迎回来</h2>
+                <p style="color:var(--text-secondary);font-size:.88rem">请登录您的账号以继续</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('auth.login') }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-550 text-secondary-custom" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.5px">账号</label>
+                    <div style="position:relative">
+                        <i class="fa-solid fa-user text-tertiary-custom" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:.9rem"></i>
+                        <input type="text" class="form-control" name="username" placeholder="请输入账号" required autofocus
+                               style="padding-left:40px;height:48px;border-radius:12px;font-size:.92rem">
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label small fw-550 text-secondary-custom" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.5px">密码</label>
+                    <div style="position:relative">
+                        <i class="fa-solid fa-lock text-tertiary-custom" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:.9rem"></i>
+                        <input type="password" class="form-control" name="password" placeholder="请输入密码" required
+                               style="padding-left:40px;height:48px;border-radius:12px;font-size:.92rem">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 fw-550"
+                        style="height:48px;border-radius:12px;font-size:.95rem;letter-spacing:-.01em;margin-bottom:1.25rem">
+                    登录
+                </button>
+            </form>
+
+            <!-- 测试账号 -->
+            <div style="background:var(--fill-secondary);border-radius:14px;padding:1rem 1.15rem">
+                <p style="font-size:.7rem;font-weight:600;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:1px;margin-bottom:.75rem">
+                    <i class="fa-solid fa-key me-1"></i>测试账号
+                </p>
+                <div style="display:flex;flex-direction:column;gap:.5rem;font-size:.8rem">
+                    <div style="display:flex;align-items:center;gap:.6rem">
+                        <span style="background:rgba(52,199,89,.12);color:#1B7F34;padding:2px 10px;border-radius:5px;font-size:.7rem;font-weight:600;min-width:44px;text-align:center">教师</span>
+                        <code style="color:var(--text-primary);font-size:.8rem">teacher1 / teacher123</code>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:.6rem">
+                        <span style="background:rgba(0,122,255,.1);color:#0055CC;padding:2px 10px;border-radius:5px;font-size:.7rem;font-weight:600;min-width:44px;text-align:center">学生</span>
+                        <code style="color:var(--text-primary);font-size:.8rem">2024001 / student123</code>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:.6rem">
+                        <span style="background:rgba(255,59,48,.1);color:#C41E1E;padding:2px 10px;border-radius:5px;font-size:.7rem;font-weight:600;min-width:44px;text-align:center">管理员</span>
+                        <code style="color:var(--text-primary);font-size:.8rem">admin / admin123</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

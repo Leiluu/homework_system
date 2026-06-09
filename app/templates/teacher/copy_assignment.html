@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}复制作业{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.dashboard') }}">工作台</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.grade', assignment_id=assignment.id) }}">{{ assignment.title }}</a></li>
+        <li class="breadcrumb-item active">复制</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header"><h6 class="mb-0 fw-semibold"><i class="fa-solid fa-copy me-1"></i>复制作业</h6></div>
+            <div class="card-body">
+                <div class="alert alert-info small">
+                    <strong>源作业：</strong>{{ assignment.title }}（{{ assignment.course.course_name }}，满分{{ assignment.total_score }}分）
+                </div>
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">目标课程 <span class="text-danger">*</span></label>
+                        <select class="form-select" name="course_id" required>
+                            <option value="">-- 请选择课程 --</option>
+                            {% for c in courses %}
+                            <option value="{{ c.id }}" {% if c.id == assignment.course_id %}disabled{% endif %}>
+                                {{ c.course_name }} {{ '(当前课程)' if c.id == assignment.course_id }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text small">作业将以草稿状态复制到目标课程，可编辑后再发布</div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-copy me-1"></i>复制</button>
+                        <a href="{{ url_for('teacher.grade', assignment_id=assignment.id) }}" class="btn btn-outline-secondary">取消</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

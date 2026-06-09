@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}我的申诉{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('student.dashboard') }}">我的作业</a></li>
+        <li class="breadcrumb-item active">我的申诉</li>
+    </ol>
+</nav>
+
+<h4 class="fw-bold mb-3"><i class="fa-solid fa-gavel me-2"></i>我的申诉</h4>
+
+{% if appeals|length == 0 %}
+<div class="empty-state animate-in">
+    <i class="fa-regular fa-folder-open"></i>
+    <h5>暂无申诉</h5>
+    <p>对已批改的成绩有疑问可以提交申诉</p>
+</div>
+{% else %}
+<div class="card shadow-sm animate-in">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>作业</th>
+                    <th>当前得分</th>
+                    <th>申诉理由</th>
+                    <th>状态</th>
+                    <th>教师回复</th>
+                    <th>提交时间</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in appeals %}
+                <tr>
+                    <td><strong>{{ a.submission.assignment.title }}</strong></td>
+                    <td>
+                        {% set g = a.submission.grading %}
+                        {{ g.total_score if g else '-' }}
+                    </td>
+                    <td class="small">{{ a.reason|truncate(80) }}</td>
+                    <td>
+                        {% if a.status == 'pending' %}
+                        <span class="badge bg-warning text-dark">处理中</span>
+                        {% elif a.status == 'accepted' %}
+                        <span class="badge bg-success">已受理</span>
+                        {% elif a.status == 'rejected' %}
+                        <span class="badge bg-danger">已驳回</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">{{ a.response or '-' }}</td>
+                    <td class="small">{{ a.created_at.strftime('%m-%d %H:%M') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

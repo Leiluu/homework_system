@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}课程浏览{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('student.dashboard') }}">我的作业</a></li>
+        <li class="breadcrumb-item active">课程浏览</li>
+    </ol>
+</nav>
+
+<h4 class="fw-bold mb-3"><i class="fa-solid fa-book-open me-2"></i>可选课程</h4>
+
+{% if courses|length == 0 %}
+<div class="empty-state animate-in">
+    <i class="fa-regular fa-folder-open"></i>
+    <h5>暂无可选课程</h5>
+    <p>目前没有开放选课的课程</p>
+</div>
+{% else %}
+<div class="row g-3">
+    {% for c in courses %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow-sm animate-in h-100">
+            <div class="card-body">
+                <h6 class="fw-semibold">{{ c.course_name }}</h6>
+                <small class="text-muted">{{ c.course_code }}</small>
+                <p class="small text-muted mb-2"><i class="fa-solid fa-user me-1"></i>{{ c.teacher.real_name if c.teacher else '-' }}</p>
+                <p class="small text-muted"><i class="fa-solid fa-calendar me-1"></i>{{ c.semester or '未设置学期' }}</p>
+
+                {% if c.id in existing_course_ids %}
+                <span class="badge bg-success"><i class="fa-solid fa-check me-1"></i>已加入</span>
+                {% elif c.id in enrollment_map %}
+                {% set e = enrollment_map[c.id] %}
+                {% if e.status == 'pending' %}
+                <span class="badge bg-warning text-dark"><i class="fa-solid fa-hourglass me-1"></i>审核中</span>
+                {% elif e.status == 'approved' %}
+                <span class="badge bg-success"><i class="fa-solid fa-check me-1"></i>已通过</span>
+                {% elif e.status == 'rejected' %}
+                <span class="badge bg-danger"><i class="fa-solid fa-xmark me-1"></i>已拒绝</span>
+                {% endif %}
+                {% else %}
+                <form method="POST" action="{{ url_for('student.enroll_course', course_id=c.id) }}" style="display:inline">
+                    <button type="submit" class="btn btn-sm btn-outline-primary" onclick="setButtonLoading(this, true)"><i class="fa-solid fa-user-plus me-1"></i>申请加入</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

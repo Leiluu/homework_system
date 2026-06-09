@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}作业讨论 - {{ assignment.title }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.dashboard') }}">工作台</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.grade', assignment_id=assignment.id) }}">{{ assignment.title }}</a></li>
+        <li class="breadcrumb-item active">讨论</li>
+    </ol>
+</nav>
+
+<h5 class="fw-bold mb-3"><i class="fa-solid fa-comments me-2"></i>{{ assignment.title }} — 讨论区</h5>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <form method="POST">
+                    <textarea class="form-control form-control-sm mb-2" name="content" rows="2" placeholder="回复讨论..." required></textarea>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-reply me-1"></i>发表回复</button>
+                </form>
+            </div>
+        </div>
+
+        {% if discussions %}
+        {% for d in discussions %}
+        <div class="card shadow-sm mb-2">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <strong>{{ d.user.real_name }}</strong>
+                        <small class="text-muted ms-2">{{ d.created_at.strftime('%m-%d %H:%M') }}</small>
+                    </div>
+                </div>
+                <p class="mb-0">{{ d.content }}</p>
+                {% if d.replies %}
+                <div class="mt-2 ms-4 ps-3 border-start">
+                    {% for reply in d.replies %}
+                    <div class="mb-2">
+                        <strong class="small">{{ reply.user.real_name }}</strong>
+                        <small class="text-muted ms-1">{{ reply.created_at.strftime('%m-%d %H:%M') }}</small>
+                        <p class="small mb-0">{{ reply.content }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state">
+            <i class="fa-solid fa-comments"></i>
+            <p>暂无讨论，发表第一条回复吧</p>
+        </div>
+        {% endif %}
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header"><h6 class="mb-0 fw-semibold small">作业信息</h6></div>
+            <div class="card-body small">
+                <p class="mb-1"><strong>课程：</strong>{{ assignment.course.course_name }}</p>
+                <p class="mb-1"><strong>满分：</strong>{{ assignment.total_score }}</p>
+                <p class="mb-1"><strong>截止：</strong>{{ assignment.deadline.strftime('%m-%d %H:%M') }}</p>
+                <p class="mb-0"><strong>提交数：</strong>{{ assignment.submissions.count() }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

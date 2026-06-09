@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}编辑作业 - {{ assignment.title }}{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
+<style>
+    .ql-editor { min-height: 150px; font-size: 0.9rem; }
+    .ql-toolbar.ql-snow { border-radius: 8px 8px 0 0; border-color: #d1d5db; }
+    .ql-container.ql-snow { border-radius: 0 0 8px 8px; border-color: #d1d5db; }
+</style>
+{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.dashboard') }}">工作台</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.grade', assignment_id=assignment.id) }}">{{ assignment.title }}</a></li>
+        <li class="breadcrumb-item active">编辑</li>
+    </ol>
+</nav>
+
+<h4 class="fw-bold mb-3"><i class="fa-solid fa-pen-to-square me-2"></i>编辑作业</h4>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form method="POST" id="editForm">
+            <div class="row g-2 mb-2">
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">所属课程</label>
+                    <select class="form-select form-select-sm" name="course_id" required>
+                        {% for c in courses %}
+                        <option value="{{ c.id }}" {% if c.id == assignment.course_id %}selected{% endif %}>{{ c.course_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">作业标题</label>
+                    <input class="form-control form-control-sm" name="title" value="{{ assignment.title }}" required>
+                </div>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small fw-semibold">作业要求</label>
+                <div id="requirementEditor"></div>
+                <textarea class="form-control d-none" name="requirement" id="requirementHidden"></textarea>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">总分</label>
+                    <input class="form-control form-control-sm" name="total_score" type="number" step="0.01" min="1" value="{{ assignment.total_score }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">课程权重 (%)</label>
+                    <input class="form-control form-control-sm" name="weight" type="number" step="0.01" min="0" max="100" value="{{ '%0.2f'|format(assignment.weight or 0) }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">迟交策略</label>
+                    <select class="form-select form-select-sm" name="late_policy" id="latePolicy" onchange="document.getElementById('penaltyGroup').style.display=this.value==='penalty'?'block':'none'">
+                        <option value="allow" {% if assignment.late_policy == 'allow' %}selected{% endif %}>允许迟交</option>
+                        <option value="penalty" {% if assignment.late_policy == 'penalty' %}selected{% endif %}>迟交扣分</option>
+                        <option value="deny" {% if assignment.late_policy == 'deny' %}selected{% endif %}>禁止迟交</option>
+                    </select>
+                </div>
+                <div class="col-md-3" id="penaltyGroup" style="display:{{ 'block' if assignment.late_policy == 'penalty' else 'none' }}">
+                    <label class="form-label small fw-semibold">扣分比例 (%)</label>
+                    <input class="form-control form-control-sm" name="late_penalty" type="number" step="0.1" min="0" max="100" value="{{ assignment.late_penalty or 0 }}">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">截止时间</label>
+                <input class="form-control form-control-sm" name="deadline" type="datetime-local" value="{{ assignment.deadline.strftime('%Y-%m-%dT%H:%M') }}" required>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1"></i>保存修改</button>
+                <a href="{{ url_for('teacher.grade', assignment_id=assignment.id) }}" class="btn btn-outline-secondary">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+<script>
+var quill = new Quill('#requirementEditor', {
+    theme: 'snow',
+    placeholder: '详细描述作业要求和评分标准...',
+    modules: { toolbar: [
+        ['bold','italic','underline','strike'],
+        ['blockquote','code-block'],
+        [{ 'list': 'ordered'},{ 'list': 'bullet' }],
+        ['link'],
+        ['clean']
+    ]}
+});
+quill.root.innerHTML = {{ (assignment.requirement or '') | tojson | safe }};
+document.getElementById('editForm').addEventListener('submit', function() {
+    document.getElementById('requirementHidden').value = quill.root.innerHTML.trim() || '';
+});
+</script>
+{% endblock %}

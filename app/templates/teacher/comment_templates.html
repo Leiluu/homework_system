@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}评语模板{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('teacher.dashboard') }}">工作台</a></li>
+        <li class="breadcrumb-item active">评语模板</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-header"><h6 class="mb-0 fw-semibold"><i class="fa-solid fa-plus me-1"></i>新增模板</h6></div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">模板名称</label>
+                        <input class="form-control form-control-sm" name="title" placeholder="如：鼓励性评语" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">评语内容</label>
+                        <textarea class="form-control form-control-sm" name="content" rows="3" placeholder="写一段常用评语..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm w-100"><i class="fa-solid fa-save me-1"></i>保存</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header"><h6 class="mb-0 fw-semibold"><i class="fa-solid fa-list me-1"></i>我的模板 ({{ templates|length }})</h6></div>
+            <div class="card-body p-0">
+                {% if not templates %}
+                <div class="empty-state">
+                    <i class="fa-solid fa-comment-dots"></i>
+                    <p>暂无评语模板，添加常用评语让批改更高效</p>
+                </div>
+                {% else %}
+                <div class="list-group list-group-flush">
+                    {% for t in templates %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ t.title }}</strong>
+                            <p class="text-muted small mb-0">{{ t.content }}</p>
+                        </div>
+                        <form method="POST" action="{{ url_for('teacher.delete_comment_template', template_id=t.id) }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="event.preventDefault();showConfirm('删除模板','确认删除「{{ t.title }}」？',()=>this.closest('form').submit())"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

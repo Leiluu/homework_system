@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}互评{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('student.dashboard') }}">我的作业</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('student.peer_reviews') }}">同伴互评</a></li>
+        <li class="breadcrumb-item active">评阅</li>
+    </ol>
+</nav>
+
+<h4 class="fw-bold mb-3"><i class="fa-solid fa-pen-to-square me-2"></i>评阅</h4>
+
+<div class="row g-3">
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-header"><h6 class="mb-0 fw-semibold">提交内容</h6></div>
+            <div class="card-body">
+                {% if submission.text_content %}
+                <div class="bg-light p-3 rounded-3" style="white-space: pre-wrap; max-height: 500px; overflow-y: auto;">{{ submission.text_content }}</div>
+                {% else %}
+                <p class="text-muted">无文本内容</p>
+                {% endif %}
+                {% if submission.file_name %}
+                <p class="small mt-2"><i class="fa-solid fa-paperclip me-1"></i>附件：{{ submission.file_name }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-header"><h6 class="mb-0 fw-semibold">我的评阅</h6></div>
+            <div class="card-body">
+                {% if review.status == 'submitted' %}
+                <div class="rounded-3 p-3 mb-3" style="background:#e8f5e9">
+                    <small class="text-muted">你的评分</small>
+                    <div class="fs-4 fw-bold text-success">{{ review.score }}</div>
+                    {% if review.comment %}<p class="small mb-0 mt-2">{{ review.comment }}</p>{% endif %}
+                    <p class="small text-muted mb-0 mt-2">提交于 {{ review.submitted_at.strftime('%m-%d %H:%M') }}</p>
+                </div>
+                {% endif %}
+
+                {% if review.status == 'assigned' and review.pra.status == 'active' %}
+                {% if pra.rubric %}
+                <div class="bg-light p-3 rounded-3 mb-3 small">{{ pra.rubric | replace('\n', '<br>') | safe }}</div>
+                {% endif %}
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">评分</label>
+                        <input type="number" class="form-control form-control-sm" name="score" step="0.01" min="0" max="{{ review.pra.assignment.total_score }}" placeholder="输入分数(满分{{ review.pra.assignment.total_score }})" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">评语</label>
+                        <textarea class="form-control form-control-sm" name="comment" rows="4" placeholder="给同学的反馈..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100" onclick="setButtonLoading(this, true)"><i class="fa-solid fa-paper-plane me-1"></i>提交评阅</button>
+                </form>
+                {% endif %}
+
+                {% if review.pra.status == 'closed' and review.status == 'assigned' %}
+                <div class="text-center py-4 text-muted"><i class="fa-solid fa-lock me-1"></i>互评已关闭</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

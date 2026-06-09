@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}操作日志{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('admin.overview') }}">管理</a></li>
+        <li class="breadcrumb-item active">操作日志</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0"><i class="fa-solid fa-clock-rotate-left me-2"></i>操作日志</h4>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body py-2">
+        <form class="row g-2 align-items-center" method="GET">
+            <div class="col-auto">
+                <select class="form-select form-select-sm" name="action" onchange="this.form.submit()" style="min-width:130px">
+                    <option value="">全部操作</option>
+                    {% for a in all_actions %}
+                    <option value="{{ a }}" {% if action_filter == a %}selected{% endif %}>{{ a }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if action_filter %}
+            <div class="col-auto">
+                <a href="{{ url_for('admin.operation_logs') }}" class="btn btn-outline-danger btn-sm"><i class="fa-solid fa-xmark me-1"></i>清除筛选</a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+{% if logs|length == 0 %}
+<div class="empty-state"><i class="fa-solid fa-inbox"></i><h5>暂无日志</h5></div>
+{% else %}
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 small align-middle table-sortable">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:50px" class="sortable">ID</th>
+                    <th style="width:100px" class="sortable">操作人</th>
+                    <th style="width:100px" class="sortable">操作</th>
+                    <th style="width:120px">目标</th>
+                    <th>详情</th>
+                    <th style="width:140px" class="sortable">时间</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td class="text-muted">{{ log.id }}</td>
+                    <td><strong>{{ log.operator.real_name if log.operator else '-' }}</strong></td>
+                    <td><span class="badge bg-info">{{ log.action }}</span></td>
+                    <td class="text-muted">{{ log.target_type }} #{{ log.target_id }}</td>
+                    <td class="text-muted" style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ log.detail }}</td>
+                    <td class="text-muted">{{ log.created_at.strftime('%m-%d %H:%M:%S') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if total_pages > 1 %}
+<nav class="mt-3 d-flex justify-content-center">
+    <ul class="pagination pagination-sm mb-0">
+        {% for p in range(1, total_pages + 1) %}
+        <li class="page-item {{ 'active' if p == page }}"><a class="page-link" href="?page={{ p }}{% if action_filter %}&action={{ action_filter }}{% endif %}">{{ p }}</a></li>
+        {% endfor %}
+    </ul>
+</nav>
+{% endif %}
+{% endif %}
+{% endblock %}
